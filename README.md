@@ -76,6 +76,8 @@ A separate public infrared recording helped verify the observation extraction pi
 
 ## My public code and experiment records
 
+A copy of the PlumeScanner source, tests, configurations and study documents is in [`PlumeScanner/`](PlumeScanner/). It is a snapshot of [lab commit `9c1ce8c`](https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/tree/9c1ce8cfc361896df458514151653d94ecb4393f/PlumeScanner) on my `shulun/adaptive-vs-fixed` branch. Generated runs stay local; one unsent third-party email draft was left out. To run the tests, see [`PlumeScanner/README.md`](PlumeScanner/README.md).
+
 | Work | Public commit | Evidence |
 | --- | --- | --- |
 | Numerical audit | [`bba1653`][audit-commit] | [Invalid loss, pairing and snapshot checks][audit-report] |
