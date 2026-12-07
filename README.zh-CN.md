@@ -18,6 +18,19 @@ P4 在 **2/30** 个设置同时通过两条门槛。固定走廊 P1 在 **30/30*
 
 **自适应失利的条件。** 小羽流持续排放时，从最快到最慢的三档扫描中，P3 的地图损失分别比固定全扫高 **56.17%、50.66%、10.80%**，三档均达到预先设定的劣化门槛。 [公开配对开发表][development-data]
 
+## 封存测试 · 证据门控聚焦对中、大羽流有效，对窄羽流变差
+
+开发阶段结束后，我冻结了代码、配置和环境，再在封存种子 1000–1019 上运行 1,818 次仿真。评分脚本在读取任何封存分数之前提交，只做声明过的比较：每个自适应策略对固定全场扫描（P0），逐格配对 bootstrap 10,000 次，阈值为 P0 均值的 1%。[封存结果][heldout-report]
+
+![封存结果，按扫描时间、羽流宽度和场景。P3 在 20 个中、大羽流设置中有 18 个降低误差，对窄羽流的持续和停排场景误差升高。](docs/figures/heldout-regime-map.png)
+
+| 对固定全扫（P0） | 改善 | 未分辨 | 变差 |
+| --- | ---: | ---: | ---: |
+| P3 证据门控聚焦 | **19/30** | 6/30 | 5/30 |
+| P4 加恢复预留 | **16/30** | 8/30 | 6/30 |
+
+中、大羽流中，P3 在 **20 个设置里 18 个改善**，没有变差，误差变化 −29.0% 到 +0.2%。窄羽流的持续和停排场景在两档较快扫描下，P3 误差**高 39.5–62.0%**，恢复预留没有修复这一点。96 个因果回放全部通过。封存阶段只用 P0 作固定参考，所以不检验对固定走廊的开发门槛。[逐格表](evidence/heldout-summary.csv)
+
 ## 固定和自适应两种方案都确认了 7/12 个泄漏
 
 我实现了根据第一扫已交付的读数选择第二扫的规划器。C3 的历史对照包含 12 个阳性、12 个阴性合成测试案例。 [C3 报告与发布记录][c3-report]
@@ -51,13 +64,13 @@ P4 在 **2/30** 个设置同时通过两条门槛。固定走廊 P1 在 **30/30*
 | P5 深度 1 | +16.33% | 2.122 s |
 | P5 深度 2 | +16.88% | 9.006 s |
 
-## STFC 两站公开档案 · MIRICO 中加权固定调度优于 OU 指数
+## STFC 两站公开档案 · MIRICO 封存段中跟随近期读数的规则保持优势
 
 我用 STFC 两站固定开放光路档案，在各自的时钟和预算约束下回放扫描规则。Chilbolton 的 50 秒设置中，近期读数优先比固定轮巡降低重建误差 **6.34%**。MIRICO 探索性回放中，按开发段波动加权的固定调度比轮巡降低误差 **37.49%**。[公开数据、对照方法与区间](docs/archive-replays.md)
 
 ![两站开放光路回放。Chilbolton 的近期读数优先降低误差，MIRICO 的固定加权优于轮巡和 Whittle 指数。](docs/figures/archive-policy-effects.png)
 
-OU 模型预测 Whittle 在 MIRICO 原档周期会有收益，回放中其均方误差比固定加权**高 14.22%**。共同复访规则在开发段减少了 WFIX 和 OU 贪心策略的迟访。正式 MIRICO 评估已冻结，等待运行。[OU 与覆盖约束](docs/archive-replays.md) · [重画图表](docs/reproduce.md#redraw-the-open-path-archive-comparison)
+OU 模型预测 Whittle 在 MIRICO 原档周期会有收益，回放中其均方误差比固定加权**高 14.22%**。共同复访规则在开发段减少了 WFIX 和 OU 贪心策略的迟访。MIRICO 封存段按冻结协议只运行一次，预设的 Whittle 对固定加权比较未分辨（误差 −5.27%，区间 −17.07% 至 +14.03%）；事后追加的探索性比较中，近期增强规则在 16 个设置里都比固定加权误差低。[OU 与覆盖约束](docs/archive-replays.md) · [重画图表](docs/reproduce.md#redraw-the-open-path-archive-comparison)
 
 我还用一份公开红外录像核查了观测提取和排序。[公开视频抽样核验](docs/archive-replays.md#public-infrared-video-diagnostic)
 
@@ -71,6 +84,7 @@ OU 模型预测 Whittle 在 MIRICO 原档周期会有收益，回放中其均方
 | 已知源观测刷新 | [`acd8d60`][refresh-commit] | [复用读数与请求新扫描的条件][refresh-report] |
 | 自适应与固定对照 | [`a5198d0`][development-commit] | [配对开发设计、固定基线和改进门槛][development-report] |
 | 扫速与风向敏感性 | [`2d1e5df`][drift-commit] | [仪器时序代理、慢扫对照和风向漂移回放][drift] |
+| 冻结与封存测试 | [`9c1ce8c`][heldout-commit] | [冻结记录、读分数前提交的评分脚本和逐格结果][heldout-report] |
 | 信息增益原型 P5 | [`be30a5b`][p5-commit] | [单例误差、计算用时和因果回放][p5-report] |
 
 BEST Lab 团队维护 PlumeScanner 基础平台。我的贡献建立在团队的扫描编译器、估计器、采集接口和模拟器之上。Xilin Yan 的相关工作研究固定读数历史下的源强估计。 [Xilin Yan 的 Analysis PR #16][xilin-source]
@@ -87,6 +101,8 @@ BEST Lab 团队维护 PlumeScanner 基础平台。我的贡献建立在团队的
 [development-report]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/blob/a5198d0005311136ba93b81dea1961d05a8b9181/PlumeScanner/docs/studies/adaptive-vs-fixed/DECLARATION.md
 [development-data]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/blob/a5198d0005311136ba93b81dea1961d05a8b9181/PlumeScanner/outputs/adaptive-vs-fixed/development/summary.csv
 [drift-commit]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/commit/2d1e5df5909367cc058b164677f37290708a335d
+[heldout-commit]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/commit/9c1ce8cfc361896df458514151653d94ecb4393f
+[heldout-report]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/blob/9c1ce8cfc361896df458514151653d94ecb4393f/PlumeScanner/docs/studies/adaptive-vs-fixed/HELDOUT_RESULTS.md
 [p5-commit]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/commit/be30a5b03d212b9831cbf581c735242444b360a7
 [p5-report]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/blob/be30a5b03d212b9831cbf581c735242444b360a7/PlumeScanner/docs/studies/adaptive-vs-fixed/P5-dev-log.md
 [drift]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/blob/2d1e5df5909367cc058b164677f37290708a335d/PlumeScanner/docs/studies/adaptive-vs-fixed/exploratory/REPORT.md

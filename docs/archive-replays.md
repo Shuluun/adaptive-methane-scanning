@@ -50,7 +50,20 @@ I added the same eight-decision-step coverage rule to each policy. At 121.6 s pe
 | Whittle versus WFIX | +15.03% [+7.32, +24.52] | +12.67% [+5.48, +23.07] |
 | Whittle versus OU-greedy | +28.17% [+13.68, +45.03] | +25.36% [+11.58, +43.48] |
 
-Late completed revisits fell from 1,094 to 755 for WFIX and from 2,913 to 763 for OU-greedy, out of 99,612 completed revisits per policy. Missing frames, unavailable paths and a fixed visit budget can prevent a scheduled revisit. An independent replay reproduced the selected round-robin, WFIX and OU-greedy validation scores. The formal MIRICO holdout remains pending under a protocol checked on synthetic and development inputs.
+Late completed revisits fell from 1,094 to 755 for WFIX and from 2,913 to 763 for OU-greedy, out of 99,612 completed revisits per policy. Missing frames, unavailable paths and a fixed visit budget can prevent a scheduled revisit. An independent replay reproduced the selected round-robin, WFIX and OU-greedy validation scores.
+
+## Sealed MIRICO segment · The planned comparison was unresolved
+
+I froze the setting, comparisons, decision rule, parameter table and code with SHA-256 hashes, then ran the protocol once on 2021-08-21 to 2021-09-12 UTC. The main setting used all 11 paths, three visits per 121.6 s frame and the eight-step revisit rule. It scored 12,202 frames over 21 UTC days. Earlier exploratory work had touched August–September data on dates I could not fully audit, so I describe this as the first run under the frozen protocol, not as a strictly blind test.
+
+| Planned comparison (main setting) | Change in MSE [paired 95% interval] | Decision |
+| --- | ---: | --- |
+| Whittle versus WFIX | **−5.27%** [−17.07, +14.03] | Unresolved |
+| Whittle versus OU-greedy | +0.94% [−6.57, +15.35] | Unresolved |
+
+Negative values favor Whittle. The development segment had pointed the other way (Whittle +12.67% versus WFIX). Across all 16 sensitivity settings (four scan intervals, with and without reflector ID 4, with and without the revisit rule), Whittle's point estimate was lower than WFIX's, and four of the 16 intervals excluded zero. An independent implementation matched the main-setting scores to within 2 × 10⁻¹⁶ ppm². [Planned results](../evidence/mirico-sealed-primary.csv) · [All settings](../evidence/mirico-sealed-contrasts.csv) · [Policy scores](../evidence/mirico-sealed-policy-m1.csv)
+
+**Exploratory follow-up.** After seeing the planned result, I reran the frozen code unchanged and extracted paired intervals for the recent-enhancement rules. The mixed weighted-age and recent-enhancement rule (MIXW) had **26.7% lower MSE** than WFIX at the main setting [8.7%, 41.9%]. Its lower bound was above zero in all 16 settings, with point estimates of 19.7–40.0%. WFIX did not show a resolved gain over round robin in any setting. On this segment, WFIX's 37.49% validation-segment gain over round robin fell to 5–10%. Recent-enhancement rules kept roughly their earlier gain. This comparison was added after the planned analysis, and the 16 settings share one data segment. [Exploratory intervals](../evidence/mirico-sealed-signal-vs-age-exploratory.csv)
 
 ## Public infrared video diagnostic
 
@@ -58,7 +71,7 @@ I replayed three fixed-path passes on one recording from the public VOC-IRLeak d
 
 ## 中文摘要
 
-Chilbolton 公共档案的有限分辨率下，光路平均甲烷信号的典型去相关时间为 **6.65–10.12 秒**。在 50 秒等访问预算回放中，近期读数优先相对固定轮巡降低重建均方误差 **6.34%**。MIRICO 在 121.6 秒、每帧三条光路的探索性回放中，按读数变化幅度分配的固定调度相对轮巡降低误差 **37.49%**。OU 模型预测 Whittle 调度可进一步降低误差。档案回放中，Whittle 相对固定加权调度的误差高 **14.22%**，删除一条光路后仍高 **12.01%**。开发段的共同复访约束减少了部分长间隔，正式留置评估待运行。公开 VOC 红外录像的 **72/72** 个定点灰度读数也通过了独立解码核对。
+Chilbolton 公共档案的有限分辨率下，光路平均甲烷信号的典型去相关时间为 **6.65–10.12 秒**。在 50 秒等访问预算回放中，近期读数优先相对固定轮巡降低重建均方误差 **6.34%**。MIRICO 在 121.6 秒、每帧三条光路的探索性回放中，按读数变化幅度分配的固定调度相对轮巡降低误差 **37.49%**。OU 模型预测 Whittle 调度可进一步降低误差。档案回放中，Whittle 相对固定加权调度的误差高 **14.22%**，删除一条光路后仍高 **12.01%**。开发段的共同复访约束减少了部分长间隔。按冻结协议在 8 月 21 日至 9 月 12 日封存段只运行一次，预设的 Whittle 对固定加权比较未分辨（误差 −5.27%，区间 −17.07% 至 +14.03%）。事后追加的探索性比较中，近期增强规则在 16 个设置里都比固定加权误差低，主设置低 26.7%。公开 VOC 红外录像的 **72/72** 个定点灰度读数也通过了独立解码核对。
 
 [chilbolton]: https://edata.stfc.ac.uk/items/5c88d121-0e19-4840-a26b-499dba49419a
 [mirico]: https://edata.stfc.ac.uk/items/5559b834-6044-43f5-bb96-f458f3153a95/full

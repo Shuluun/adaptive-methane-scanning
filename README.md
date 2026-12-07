@@ -18,6 +18,19 @@ P4 cleared both gates in **2/30** settings. The fixed corridor P1 had lower mean
 
 **Where adaptation lost.** For a small plume with continuous emission, P3 had **56.17%, 50.66%, and 10.80% higher map loss** than the fixed full scan at the three tested scan times, from fastest to slowest. All three comparisons crossed the study's deterioration threshold. [Paired development table][development-data]
 
+## Sealed test · Evidence-gated focus helped medium and large plumes and hurt small ones
+
+After the development study I froze the code, configuration and environment, then ran 1,818 simulations on sealed seeds 1000–1019. I committed the scoring script before reading any sealed score. It applies only the declared comparison: each adaptive policy against fixed full-field scanning (P0), cell by cell, with 10,000 paired bootstrap draws and a threshold of 1% of the P0 mean. [Sealed results][heldout-report]
+
+![Sealed results by scan time, plume width, and scenario. P3 lowered map loss in 18 of 20 medium and large plume settings and raised it for small continuous and cessation plumes.](docs/figures/heldout-regime-map.png)
+
+| Versus fixed full scan (P0) | Improved | Unresolved | Worse |
+| --- | ---: | ---: | ---: |
+| P3 evidence-gated focus | **19/30** | 6/30 | 5/30 |
+| P4 with recovery reserve | **16/30** | 8/30 | 6/30 |
+
+For medium and large plumes, P3 improved **18 of 20** settings and was worse in none, with map loss changes from −29.0% to +0.2%. For small continuous and cessation plumes at the two faster scan times, P3 had **39.5–62.0% higher** map loss. The recovery reserve did not remove that failure. All 96 selected causal replays passed. The sealed stage used P0 as its only fixed reference, so it does not test the development gate against the fixed corridor. [Per-cell table](evidence/heldout-summary.csv)
+
 ## Fixed and adaptive two-scan policies each confirmed 7 of 12 leaks
 
 I built a planner that can choose its second scan using readings delivered by the first. The archived C3 comparison covered 12 positive and 12 negative synthetic test cases. [C3 report and release][c3-report]
@@ -51,13 +64,13 @@ I compared two information-gain search depths with the evidence-gated policy usi
 | P5 depth 1 | +16.33% | 2.122 s |
 | P5 depth 2 | +16.88% | 9.006 s |
 
-## STFC archives · Weighted fixed scheduling beat the OU index in MIRICO
+## STFC archives · Following recent readings held up on the sealed MIRICO segment
 
 I replayed measurement schedules with matched budgets on two public STFC methane archives. At Chilbolton, recent-reading priority reduced reconstruction error **6.34%** at the 50-second setting. In exploratory MIRICO replay, weighted fixed scheduling reduced error **37.49%** relative to round robin. [Datasets, paired intervals, and methods](docs/archive-replays.md)
 
 ![Chilbolton recent-reading priority lowered MSE relative to fixed rotation. In exploratory MIRICO replay, weighted fixed scheduling lowered MSE relative to round robin, and Whittle increased MSE relative to weighted fixed.](docs/figures/archive-policy-effects.png)
 
-The OU model predicted a gain for Whittle at the native MIRICO cadence. In the replay, Whittle had **14.22% higher MSE** than weighted fixed scheduling. A shared revisit rule reduced late visits for WFIX and OU-greedy in development. The formal MIRICO evaluation is frozen and pending. [OU model and revisit comparisons](docs/archive-replays.md) · [Redraw the figure](docs/reproduce.md#redraw-the-open-path-archive-comparison)
+The OU model predicted a gain for Whittle at the native MIRICO cadence. In the replay, Whittle had **14.22% higher MSE** than weighted fixed scheduling. On the sealed MIRICO segment, run once under a frozen protocol, the planned Whittle versus WFIX comparison was unresolved: MSE change **−5.27%** [−17.07%, +14.03%]. In an exploratory follow-up, the recent-enhancement rule had lower MSE than WFIX in all 16 settings. [OU model and revisit comparisons](docs/archive-replays.md) · [Redraw the figure](docs/reproduce.md#redraw-the-open-path-archive-comparison)
 
 A separate public infrared recording helped verify the observation extraction pipeline. [Public video diagnostic](docs/archive-replays.md#public-infrared-video-diagnostic)
 
@@ -71,6 +84,7 @@ A separate public infrared recording helped verify the observation extraction pi
 | Known-source observation refresh | [`acd8d60`][refresh-commit] | [When to reuse a reading or request a new scan][refresh-report] |
 | Adaptive versus fixed benchmark | [`a5198d0`][development-commit] | [Paired development design, fixed baselines and decision gates][development-report] |
 | Scan speed and wind sensitivity | [`2d1e5df`][drift-commit] | [Timing proxy, slow-scan paired controls, and directional-drift replay][drift] |
+| Freeze and sealed test | [`9c1ce8c`][heldout-commit] | [Freeze record, scoring script committed before scores, and per-cell results][heldout-report] |
 | Information-gain prototype (P5) | [`be30a5b`][p5-commit] | [One-case loss, decision time and causal replay checks][p5-report] |
 
 The BEST Lab team maintains the PlumeScanner platform. My contributions build on the team’s scanner compiler, estimator, acquisition interfaces, and simulator. Related work by Xilin Yan examines source-strength inference with fixed reading histories. [Xilin Yan’s Analysis PR #16][xilin-source]
@@ -87,6 +101,8 @@ The BEST Lab team maintains the PlumeScanner platform. My contributions build on
 [development-report]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/blob/a5198d0005311136ba93b81dea1961d05a8b9181/PlumeScanner/docs/studies/adaptive-vs-fixed/DECLARATION.md
 [development-data]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/blob/a5198d0005311136ba93b81dea1961d05a8b9181/PlumeScanner/outputs/adaptive-vs-fixed/development/summary.csv
 [drift-commit]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/commit/2d1e5df5909367cc058b164677f37290708a335d
+[heldout-commit]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/commit/9c1ce8cfc361896df458514151653d94ecb4393f
+[heldout-report]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/blob/9c1ce8cfc361896df458514151653d94ecb4393f/PlumeScanner/docs/studies/adaptive-vs-fixed/HELDOUT_RESULTS.md
 [p5-commit]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/commit/be30a5b03d212b9831cbf581c735242444b360a7
 [p5-report]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/blob/be30a5b03d212b9831cbf581c735242444b360a7/PlumeScanner/docs/studies/adaptive-vs-fixed/P5-dev-log.md
 [drift]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/blob/2d1e5df5909367cc058b164677f37290708a335d/PlumeScanner/docs/studies/adaptive-vs-fixed/exploratory/REPORT.md
