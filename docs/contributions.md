@@ -1,6 +1,6 @@
 # Published contribution record
 
-[Portfolio home](../README.md) · [中文导览](../README.zh-CN.md)
+[Portfolio home](../README.md) · [Reproduce a check](reproduce.md) · [中文导览](../README.zh-CN.md)
 
 The links below are pinned to exact public revisions in the PlumeScanner team repository. A commit page provides the author and code changes. A report explains the method, result, and available checks. These records cover contributions on research branches.
 
@@ -23,6 +23,8 @@ I connected a known-source activity model with a fresh-reading request. The adap
 ## Matched adaptive-versus-fixed benchmark
 
 I built the study around a shared full-field startup, causal receipt timing, a common estimator, and one simulated scoring window. The public development grid covers 768 policy runs across 159 paired worlds. Across 30 nonblank development settings, the evidence-gated policy P3 met both fixed-policy improvement criteria in 9. Fixed corridor had lower mean map loss than fixed full-field scanning in all 30. The P4 recovery reserve met both fixed-policy criteria in 2/30. The comparison uses simulated online map error averaged over a common 60 s window. [Authored development commit][development-commit] · [Comparison contract][declaration] · [Per-setting results][development-data] · [Recovery reserve][recovery-report]
+
+The improvement rule uses the upper end of the paired interval for candidate minus fixed mean loss. It must be below −1% of the fixed policy's mean loss against each fixed policy. The included check applies that rule to the archived development summary and verifies that each comparison uses the same paired seeds. [Recalculate the gate from the public CSV](reproduce.md#recalculate-the-development-gate)
 
 I also tested slower scanning and untracked directional drift. In one matched simulated setting, a drift perturbation raised the adaptive-to-fixed loss ratio from 0.8597 to 1.0066. The exploratory report documents conditions, paired intervals, and differences in scoring windows for the scan-speed study. [Authored sensitivity commit][exploration-commit] · [Exploratory report][exploration-report] · [Original figure][exploration-figure]
 

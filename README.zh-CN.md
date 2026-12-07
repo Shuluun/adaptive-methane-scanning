@@ -1,18 +1,79 @@
-# Shulun Gao · 自适应甲烷扫描研究
+# Shulun Gao · 自适应甲烷扫描
 
 **加州大学伯克利分校 URAP 本科研究 · 2026 年秋季**
 
-我在 PlumeScanner 项目研究单点甲烷传感器如何选取下一段扫描路线，以及这些选择什么时候能改善重建。以下六项工作可通过原始 GitHub 提交和公开报告核验。
+我为 PlumeScanner 开发了扫描路径规划和观测交付工具，再用等预算对照检查自适应扫描在什么条件下有收益。这里展示的是仿真结果和软件核验。
 
-| 工作 | 可以核验的内容 |
-| --- | --- |
-| 数值审计与验证 | 排查非有限损失、配对错误和状态快照问题，补充输入检查和回归测试。 |
-| 扫描顺序规划 | 实现逐列路径规划和审计，把机械时间和选路费用计入共同预算，提供可运行示例。 |
-| 两步主动感知 | 开发基于已收到读数选择下一条路径的贝叶斯原型。固定和自适应方法都检出 7/12 个阳性合成场景，自适应方法的平均受限延迟更长。 |
-| 已知源观测更新 | 实现新鲜读数请求。在期限内可复用读数，也可在预算允许时发起一轮新扫描。 |
-| 等预算固定与自适应对照 | 建立共用机械约束、起始扫描、估计器和评分窗口的基准。由观测证据决定是否聚焦的策略在 30 个非空白开发条件中有 9 个同时达到两条固定基线的改进门槛。 |
-| 信息增益原型 | 在一个配对合成场景做工程核验，两档前瞻均增加地图误差和决策用时。 |
+[English](README.md) · [贡献详情](docs/contributions.md) · [复算命令](docs/reproduce.md)
 
-结果的证据范围为合成开发或软件验证。PlumeScanner 的基础平台由伯克利团队维护。提交证据逐项区分团队基础与我增加的代码、对照和结果。
+## 证据门控扫描在 30 个设置中有 9 个同时达到两条固定基线的改进门槛
 
-[英文主页](README.md) · [逐项提交、报告及示例](docs/contributions.md)
+我建立了配对开发对照，各策略共享首次全场扫描、估计器和 60 秒评分窗口。改进门槛同时以固定全场 P0 和固定走廊 P1 为参照。 [研究协议][development-report]
+
+| 自适应策略 | 同时通过两条门槛的非空白开发设置 |
+| --- | ---: |
+| 证据门控 P3 | **9/30** |
+| 带恢复预留的 P4 | **2/30** |
+
+固定走廊 P1 在这 30 个设置中的平均损失均低于固定全场 P0。公开配对区间可以直接复算判定。 [复算入口](docs/reproduce.md#recalculate-the-development-gate)
+
+## 固定和自适应两种方案都确认了 7/12 个泄漏
+
+我实现了根据第一扫已交付的读数选择第二扫的规划器。C3 的历史对照包含 12 个阳性、12 个阴性合成测试案例。 [C3 报告与发布记录][c3-report]
+
+| 结果 | 固定两区域 F | 自适应两步 A |
+| --- | ---: | ---: |
+| 泄漏确认 | **7/12** | **7/12** |
+| 误报 | 0/12 | 0/12 |
+| READY 后受限平均确认延迟 | **7.912 s** | **9.067 s** |
+
+未确认的阳性按 16 秒计入延迟。软件示例核对读数交付和扫描完成回执。 [运行 C3 示例](docs/reproduce.md#run-the-c3-active-sensing-demo)
+
+## 未跟踪的风向漂移让一档仿真比较落入持平范围
+
+控制器持续使用名义风，模拟风向偏移最高达 ±22.5°。下表比较同一扫速下的八组配对仿真。 [风向漂移试验][drift]
+
+| 连续排放、中等羽流 | P3 / P0 平均在线地图损失［配对 95% 区间］ |
+| --- | ---: |
+| 无漂移 | **0.8597** [0.8582, 0.8611] |
+| 有未跟踪漂移 | **1.0066** [1.0060, 1.0073] |
+
+有漂移时，区间落在研究所用的探索性持平范围 0.99–1.01 内。 [敏感性设置和结果][drift]
+
+## 单个合成场景中，信息增益前瞻增加了误差和决策用时
+
+我在同一合成条件和种子下比较了两档信息增益搜索深度。下表用时是每次决策的计算墙钟。 [工程核验][p5-report]
+
+| 策略 | 地图损失相对 P3 | 平均决策墙钟 |
+| --- | ---: | ---: |
+| 证据门控 P3 | 基准 | 0.214 s |
+| P5 深度 1 | +16.33% | 2.122 s |
+| P5 深度 2 | +16.88% | 9.006 s |
+
+## 我的公开提交与实验记录
+
+| 工作 | 公开提交 | 可核验的证据 |
+| --- | --- | --- |
+| 数值审计 | [`bba1653`][audit-commit] | [无效损失、配对和快照检查][audit-report] |
+| 逐列路线规划 C2 | [`3c93923`][c2-commit] | [相同初始扫描和评分窗下的两套路线][c2-report] |
+| 两步主动感知 C3 | [`2eed618`][c3-commit] | [交付读数、完成回执和历史对照][c3-report] |
+| 已知源观测刷新 | [`acd8d60`][refresh-commit] | [复用读数与请求新扫描的条件][refresh-report] |
+| 自适应与固定对照 | [`a5198d0`][development-commit] | [配对开发设计、固定基线和改进门槛][development-report] |
+| 信息增益原型 P5 | [`be30a5b`][p5-commit] | [单例误差、计算用时和因果回放][p5-report] |
+
+伯克利 Expert Systems Technologies Lab 维护 PlumeScanner 基础平台。我的贡献建立在团队的扫描编译器、估计器、采集接口和模拟器之上。Xilin Yan 的相关工作研究固定读数历史下的源强估计。 [Xilin Yan 的 Analysis PR #16][xilin-source]
+
+[audit-commit]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/commit/bba1653e6d6a328697468a835fa98ec81bb6e693
+[audit-report]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/blob/bba1653e6d6a328697468a835fa98ec81bb6e693/PlumeScanner/docs/reviews/code-review-2026-10-29.md
+[c2-commit]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/commit/3c93923493cc592eb5023268e78b21323f2fef0b
+[c2-report]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/blob/3c93923493cc592eb5023268e78b21323f2fef0b/PlumeScanner/docs/scan-order-study.md
+[c3-commit]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/commit/2eed618c983e1836f79e960cd27befadd6777f8d
+[c3-report]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/blob/2eed618c983e1836f79e960cd27befadd6777f8d/PlumeScanner/docs/c3-active-sensing/README.md
+[refresh-commit]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/commit/acd8d60161d4e53cc7a358b80daac151e9e93770
+[refresh-report]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/blob/acd8d60161d4e53cc7a358b80daac151e9e93770/PlumeScanner/docs/source-activity-refresh.md
+[development-commit]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/commit/a5198d0005311136ba93b81dea1961d05a8b9181
+[development-report]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/blob/a5198d0005311136ba93b81dea1961d05a8b9181/PlumeScanner/docs/studies/adaptive-vs-fixed/DECLARATION.md
+[p5-commit]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/commit/be30a5b03d212b9831cbf581c735242444b360a7
+[p5-report]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/blob/be30a5b03d212b9831cbf581c735242444b360a7/PlumeScanner/docs/studies/adaptive-vs-fixed/P5-dev-log.md
+[drift]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/blob/2d1e5df5909367cc058b164677f37290708a335d/PlumeScanner/docs/studies/adaptive-vs-fixed/exploratory/REPORT.md
+[xilin-source]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/pull/16
