@@ -59,6 +59,8 @@ I replayed measurement schedules with matched budgets on two public STFC methane
 
 The OU model predicted a gain for Whittle at the native MIRICO cadence. In the replay, Whittle had **14.22% higher MSE** than weighted fixed scheduling. A shared revisit rule reduced late visits for WFIX and OU-greedy in development. The formal MIRICO evaluation is frozen and pending. [OU model and revisit comparisons](docs/archive-replays.md) · [Redraw the figure](docs/reproduce.md#redraw-the-open-path-archive-comparison)
 
+A separate public infrared recording helped verify the observation extraction pipeline. [Public video diagnostic](docs/archive-replays.md#public-infrared-video-diagnostic)
+
 ## My public code and experiment records
 
 | Work | Public commit | Evidence |

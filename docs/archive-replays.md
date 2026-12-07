@@ -52,9 +52,15 @@ I added the same eight-decision-step coverage rule to each policy. At 121.6 s pe
 
 Late completed revisits fell from 1,094 to 755 for WFIX and from 2,913 to 763 for OU-greedy, out of 99,612 completed revisits per policy. Missing frames, unavailable paths and a fixed visit budget can prevent a scheduled revisit. An independent replay reproduced the selected round-robin, WFIX and OU-greedy validation scores. The formal MIRICO holdout remains pending under a protocol checked on synthetic and development inputs.
 
+## Public infrared video diagnostic
+
+I replayed three fixed-path passes on one recording from the public VOC-IRLeak dataset and checked the samples with an independent decoder. All **72/72** grayscale readings matched. The median absolute grayscale change across each of the two revisits was one unit. This result checks observation extraction and ordering on a VOC infrared recording. [Shen et al., VOC-IRLeak dataset][voc] · [Associated paper][voc-paper]
+
 ## 中文摘要
 
-Chilbolton 公共档案的有限分辨率下，光路平均甲烷信号的典型去相关时间为 **6.65–10.12 秒**。在 50 秒等访问预算回放中，近期读数优先相对固定轮巡降低重建均方误差 **6.34%**。MIRICO 在 121.6 秒、每帧三条光路的探索性回放中，按读数变化幅度分配的固定调度相对轮巡降低误差 **37.49%**。OU 模型预测 Whittle 调度可进一步降低误差。档案回放中，Whittle 相对固定加权调度的误差高 **14.22%**，删除一条光路后仍高 **12.01%**。开发段的共同复访约束减少了部分长间隔，正式留置评估待运行。
+Chilbolton 公共档案的有限分辨率下，光路平均甲烷信号的典型去相关时间为 **6.65–10.12 秒**。在 50 秒等访问预算回放中，近期读数优先相对固定轮巡降低重建均方误差 **6.34%**。MIRICO 在 121.6 秒、每帧三条光路的探索性回放中，按读数变化幅度分配的固定调度相对轮巡降低误差 **37.49%**。OU 模型预测 Whittle 调度可进一步降低误差。档案回放中，Whittle 相对固定加权调度的误差高 **14.22%**，删除一条光路后仍高 **12.01%**。开发段的共同复访约束减少了部分长间隔，正式留置评估待运行。公开 VOC 红外录像的 **72/72** 个定点灰度读数也通过了独立解码核对。
 
 [chilbolton]: https://edata.stfc.ac.uk/items/5c88d121-0e19-4840-a26b-499dba49419a
 [mirico]: https://edata.stfc.ac.uk/items/5559b834-6044-43f5-bb96-f458f3153a95/full
+[voc]: https://doi.org/10.5281/zenodo.18780694
+[voc-paper]: https://doi.org/10.1016/j.measurement.2025.119085

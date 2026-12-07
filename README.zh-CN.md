@@ -59,6 +59,8 @@ P4 在 **2/30** 个设置同时通过两条门槛。固定走廊 P1 在 **30/30*
 
 OU 模型预测 Whittle 在 MIRICO 原档周期会有收益，回放中其均方误差比固定加权**高 14.22%**。共同复访规则在开发段减少了 WFIX 和 OU 贪心策略的迟访。正式 MIRICO 评估已冻结，等待运行。[OU 与覆盖约束](docs/archive-replays.md) · [重画图表](docs/reproduce.md#redraw-the-open-path-archive-comparison)
 
+我还用一份公开红外录像核查了观测提取和排序。[公开视频抽样核验](docs/archive-replays.md#public-infrared-video-diagnostic)
+
 ## 我的公开提交与实验记录
 
 | 工作 | 公开提交 | 可核验的证据 |
