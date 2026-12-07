@@ -51,6 +51,14 @@ I compared two information-gain search depths with the evidence-gated policy usi
 | P5 depth 1 | +16.33% | 2.122 s |
 | P5 depth 2 | +16.88% | 9.006 s |
 
+## STFC archives · Weighted fixed scheduling beat the OU index in MIRICO
+
+I replayed measurement schedules with matched budgets on two public STFC methane archives. At Chilbolton, recent-reading priority reduced reconstruction error **6.34%** at the 50-second setting. In exploratory MIRICO replay, weighted fixed scheduling reduced error **37.49%** relative to round robin. [Datasets, paired intervals, and methods](docs/archive-replays.md)
+
+![Chilbolton recent-reading priority lowered MSE relative to fixed rotation. In exploratory MIRICO replay, weighted fixed scheduling lowered MSE relative to round robin, and Whittle increased MSE relative to weighted fixed.](docs/figures/archive-policy-effects.png)
+
+The OU model predicted a gain for Whittle at the native MIRICO cadence. In the replay, Whittle had **14.22% higher MSE** than weighted fixed scheduling. A shared revisit rule reduced late visits for WFIX and OU-greedy in development. The formal MIRICO evaluation is frozen and pending. [OU model and revisit comparisons](docs/archive-replays.md) · [Redraw the figure](docs/reproduce.md#redraw-the-open-path-archive-comparison)
+
 ## My public code and experiment records
 
 | Work | Public commit | Evidence |

@@ -1,0 +1,6 @@
+site,comparison,change_percent,lower_95,upper_95,paired_units
+Chilbolton,Recent-reading priority vs fixed rotation,-6.34,-10.79,-1.96,10
+Chilbolton,OU greedy vs fixed rotation,1.26,-6.99,9.81,10
+MIRICO,Weighted fixed vs round robin,-37.49,-44.35,-31.04,20
+MIRICO,Whittle vs weighted fixed,14.22,9.02,20.60,20
+MIRICO,Whittle vs OU greedy,4.01,-3.09,12.20,20

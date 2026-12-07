@@ -5,6 +5,7 @@
 | Check | What it produces | Evidence scope |
 | --- | --- | --- |
 | [Development gate](#recalculate-the-development-gate) | Counts of settings where each adaptive policy cleared both fixed baselines | Recalculation from published paired summaries |
+| [STFC archive comparison](#redraw-the-open-path-archive-comparison) | Comparison figure with paired intervals | Rendering from reported open-path archive estimates |
 | [C2 scan-order demo](#run-the-c2-scan-order-demo) | Two routes, delivered readings, and online mean squared error | One fixed synthetic case |
 | [C3 active-sensing demo](#run-the-c3-active-sensing-demo) | The first observation history, second scan, and completion receipts | One interface example |
 
@@ -25,6 +26,14 @@ With Matplotlib installed, regenerate the 30-condition figure from the same chec
 
 ```powershell
 python scripts/plot_development_gates.py summary.csv docs/figures/development-gates.png
+```
+
+## Redraw the open-path archive comparison
+
+With Matplotlib installed, redraw this figure from the aggregate estimates derived from two public STFC archives. Negative values indicate lower reconstruction error relative to the reference named on the row. [Aggregate estimates](../evidence/archive-comparisons.csv) · [Archive methods and source data](archive-replays.md)
+
+```powershell
+python scripts/plot_archive_comparisons.py evidence/archive-comparisons.csv docs/figures/archive-policy-effects.png
 ```
 
 ## Run the C2 scan-order demo

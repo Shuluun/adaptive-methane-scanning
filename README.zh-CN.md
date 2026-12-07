@@ -51,6 +51,14 @@ P4 在 **2/30** 个设置同时通过两条门槛。固定走廊 P1 在 **30/30*
 | P5 深度 1 | +16.33% | 2.122 s |
 | P5 深度 2 | +16.88% | 9.006 s |
 
+## STFC 两站公开档案 · MIRICO 中加权固定调度优于 OU 指数
+
+我用 STFC 两站固定开放光路档案，在各自的时钟和预算约束下回放扫描规则。Chilbolton 的 50 秒设置中，近期读数优先比固定轮巡降低重建误差 **6.34%**。MIRICO 探索性回放中，按开发段波动加权的固定调度比轮巡降低误差 **37.49%**。[公开数据、对照方法与区间](docs/archive-replays.md)
+
+![两站开放光路回放。Chilbolton 的近期读数优先降低误差，MIRICO 的固定加权优于轮巡和 Whittle 指数。](docs/figures/archive-policy-effects.png)
+
+OU 模型预测 Whittle 在 MIRICO 原档周期会有收益，回放中其均方误差比固定加权**高 14.22%**。共同复访规则在开发段减少了 WFIX 和 OU 贪心策略的迟访。正式 MIRICO 评估已冻结，等待运行。[OU 与覆盖约束](docs/archive-replays.md) · [重画图表](docs/reproduce.md#redraw-the-open-path-archive-comparison)
+
 ## 我的公开提交与实验记录
 
 | 工作 | 公开提交 | 可核验的证据 |
