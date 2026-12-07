@@ -1,6 +1,8 @@
 # Shulun Gao · Adaptive methane scanning
 
-**Fall 2026 · UC Berkeley Undergraduate Research Apprentice Program**
+**Fall 2026 · Undergraduate Research Apprentice Program (URAP)**
+
+I conducted this research in the **BEST Lab at UC Berkeley** under **Professor Alice M. Agogino**. [Faculty and lab profile][best-lab] · [URAP project][urap-project]
 
 I built scan-planning and observation-delivery tools for PlumeScanner and tested when adaptive scanning improved on fixed routes. The results below come from simulated scans and software checks.
 
@@ -61,7 +63,7 @@ I compared two information-gain search depths with the evidence-gated policy usi
 | Adaptive versus fixed benchmark | [`a5198d0`][development-commit] | [Paired development design, fixed baselines and decision gates][development-report] |
 | Information-gain prototype (P5) | [`be30a5b`][p5-commit] | [One-case loss, decision time and causal replay checks][p5-report] |
 
-Berkeley’s Expert Systems Technologies Lab maintains the PlumeScanner platform. My contributions build on the team’s scanner compiler, estimator, acquisition interfaces, and simulator. Related work by Xilin Yan examines source-strength inference with fixed reading histories. [Xilin Yan’s Analysis PR #16][xilin-source]
+The BEST Lab team maintains the PlumeScanner platform. My contributions build on the team’s scanner compiler, estimator, acquisition interfaces, and simulator. Related work by Xilin Yan examines source-strength inference with fixed reading histories. [Xilin Yan’s Analysis PR #16][xilin-source]
 
 [audit-commit]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/commit/bba1653e6d6a328697468a835fa98ec81bb6e693
 [audit-report]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/blob/bba1653e6d6a328697468a835fa98ec81bb6e693/PlumeScanner/docs/reviews/code-review-2026-10-29.md
@@ -77,3 +79,5 @@ Berkeley’s Expert Systems Technologies Lab maintains the PlumeScanner platform
 [p5-report]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/blob/be30a5b03d212b9831cbf581c735242444b360a7/PlumeScanner/docs/studies/adaptive-vs-fixed/P5-dev-log.md
 [drift]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/blob/2d1e5df5909367cc058b164677f37290708a335d/PlumeScanner/docs/studies/adaptive-vs-fixed/exploratory/REPORT.md
 [xilin-source]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/pull/16
+[best-lab]: https://best.berkeley.edu/best-director-alice-m-agogino/
+[urap-project]: https://urapprojects.berkeley.edu/detail.php?id=19091-1

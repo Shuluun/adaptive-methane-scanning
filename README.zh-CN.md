@@ -1,6 +1,8 @@
 # Shulun Gao · 自适应甲烷扫描
 
-**加州大学伯克利分校 URAP 本科研究 · 2026 年秋季**
+**2026 年秋季 · URAP 本科研究**
+
+我在**加州大学伯克利分校 BEST Lab** 完成这项研究，导师是 **Alice M. Agogino 教授**。[导师与实验室简介][best-lab] · [URAP 项目页][urap-project]
 
 我为 PlumeScanner 开发了扫描路径规划和观测交付工具，再用等预算对照检查自适应扫描在什么条件下有收益。这里展示的是仿真结果和软件核验。
 
@@ -61,7 +63,7 @@
 | 自适应与固定对照 | [`a5198d0`][development-commit] | [配对开发设计、固定基线和改进门槛][development-report] |
 | 信息增益原型 P5 | [`be30a5b`][p5-commit] | [单例误差、计算用时和因果回放][p5-report] |
 
-伯克利 Expert Systems Technologies Lab 维护 PlumeScanner 基础平台。我的贡献建立在团队的扫描编译器、估计器、采集接口和模拟器之上。Xilin Yan 的相关工作研究固定读数历史下的源强估计。 [Xilin Yan 的 Analysis PR #16][xilin-source]
+BEST Lab 团队维护 PlumeScanner 基础平台。我的贡献建立在团队的扫描编译器、估计器、采集接口和模拟器之上。Xilin Yan 的相关工作研究固定读数历史下的源强估计。 [Xilin Yan 的 Analysis PR #16][xilin-source]
 
 [audit-commit]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/commit/bba1653e6d6a328697468a835fa98ec81bb6e693
 [audit-report]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/blob/bba1653e6d6a328697468a835fa98ec81bb6e693/PlumeScanner/docs/reviews/code-review-2026-10-29.md
@@ -77,3 +79,5 @@
 [p5-report]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/blob/be30a5b03d212b9831cbf581c735242444b360a7/PlumeScanner/docs/studies/adaptive-vs-fixed/P5-dev-log.md
 [drift]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/blob/2d1e5df5909367cc058b164677f37290708a335d/PlumeScanner/docs/studies/adaptive-vs-fixed/exploratory/REPORT.md
 [xilin-source]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/pull/16
+[best-lab]: https://best.berkeley.edu/best-director-alice-m-agogino/
+[urap-project]: https://urapprojects.berkeley.edu/detail.php?id=19091-1
