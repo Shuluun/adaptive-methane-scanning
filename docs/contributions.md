@@ -28,6 +28,8 @@ The improvement rule uses the upper end of the paired interval for candidate min
 
 I also tested slower scanning and untracked directional drift. In one matched simulated setting, a drift perturbation raised the adaptive-to-fixed loss ratio from 0.8597 to 1.0066. The exploratory report documents conditions, paired intervals, and differences in scoring windows for the scan-speed study. [Authored sensitivity commit][exploration-commit] · [Exploratory report][exploration-report] · [Original figure][exploration-figure]
 
+In the development grid, the full-field fixed scan also beat P3 in all three scan-time settings for small, continuously emitting simulated plumes. The separate timing study compiled a 45.125-second, 516-point instrument proxy from assumed scan parameters. The proxy places a candidate design on the simulation's time axis. [Per-setting results][development-data] · [Instrument proxy and assumptions][exploration-report]
+
 ## P5 · Information-gain prototype
 
 I implemented a lookahead policy and compared two search depths under one matched synthetic setting. Relative to the simpler evidence-gated policy P3, the two variants increased mean map loss by 16.33% and 16.88%. Average decision wall time rose from 0.214 s to 2.122 s and 9.006 s. The record is a single-seed engineering check. [Authored commit][p5-commit] · [Engineering log and checks][p5-report]

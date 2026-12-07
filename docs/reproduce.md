@@ -21,6 +21,12 @@ Expected counts are **9/30** for the evidence-gated policy P3 and **2/30** for t
 
 The checker confirms five matching development seeds per nonblank condition and applies the 1% practical threshold to the published paired intervals. It reads an aggregate CSV, so the intervals come from the archived runs. The metric is simulated 60-second online reconstruction error. [Comparison and scoring details][declaration]
 
+With Matplotlib installed, regenerate the 30-condition figure from the same checked file. The value in each cell is the number of fixed baselines for which the published interval crossed the improvement gate. The grid lists the nominal scan-time ratio, using the estimator's 6-second half-life as the denominator. [Published figure](figures/development-gates.png)
+
+```powershell
+python scripts/plot_development_gates.py summary.csv docs/figures/development-gates.png
+```
+
 ## Run the C2 scan-order demo
 
 Follow the setup instructions in a fresh clone and check out revision `3c93923493cc592eb5023268e78b21323f2fef0b` before installing. From the installed `PlumeScanner` directory, run `scripts/run-scan-order-demo.py`. It writes `outputs/scan-order-demo/RESULTS.json`, the two routes and their readings. Check that both routes start from the same full-scan observation history, pay their planning fees from the same 8-second action budget, and use the same 12-second scoring window. The published Windows acceptance run reports 159 passing scoped tests. [Pinned C2 setup and acceptance record][c2]

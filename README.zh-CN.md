@@ -12,12 +12,11 @@
 
 我建立了配对开发对照，各策略共享首次全场扫描、估计器和 60 秒评分窗口。改进门槛同时以固定全场 P0 和固定走廊 P1 为参照。 [研究协议][development-report]
 
-| 自适应策略 | 同时通过两条门槛的非空白开发设置 |
-| --- | ---: |
-| 证据门控 P3 | **9/30** |
-| 带恢复预留的 P4 | **2/30** |
+![按相对扫速、羽流宽度和情景展示开发比较。P3 有 9/30 个设置同时通过两条固定基线的门槛，P4 有 2/30。](docs/figures/development-gates.png)
 
-固定走廊 P1 在这 30 个设置中的平均损失均低于固定全场 P0。公开配对区间可以直接复算判定。 [复算入口](docs/reproduce.md#recalculate-the-development-gate)
+P4 在 **2/30** 个设置同时通过两条门槛。固定走廊 P1 在 **30/30** 个设置的平均损失低于固定全场 P0。图中每格的数字是达到改善门槛的固定基线条数。 [复算和重画](docs/reproduce.md#recalculate-the-development-gate)
+
+**自适应失利的条件。** 小羽流持续排放时，从最快到最慢的三档扫描中，P3 的地图损失分别比固定全扫高 **56.17%、50.66%、10.80%**，三档均达到预先设定的劣化门槛。 [公开配对开发表][development-data]
 
 ## 固定和自适应两种方案都确认了 7/12 个泄漏
 
@@ -61,6 +60,7 @@
 | 两步主动感知 C3 | [`2eed618`][c3-commit] | [交付读数、完成回执和历史对照][c3-report] |
 | 已知源观测刷新 | [`acd8d60`][refresh-commit] | [复用读数与请求新扫描的条件][refresh-report] |
 | 自适应与固定对照 | [`a5198d0`][development-commit] | [配对开发设计、固定基线和改进门槛][development-report] |
+| 扫速与风向敏感性 | [`2d1e5df`][drift-commit] | [仪器时序代理、慢扫对照和风向漂移回放][drift] |
 | 信息增益原型 P5 | [`be30a5b`][p5-commit] | [单例误差、计算用时和因果回放][p5-report] |
 
 BEST Lab 团队维护 PlumeScanner 基础平台。我的贡献建立在团队的扫描编译器、估计器、采集接口和模拟器之上。Xilin Yan 的相关工作研究固定读数历史下的源强估计。 [Xilin Yan 的 Analysis PR #16][xilin-source]
@@ -75,6 +75,8 @@ BEST Lab 团队维护 PlumeScanner 基础平台。我的贡献建立在团队的
 [refresh-report]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/blob/acd8d60161d4e53cc7a358b80daac151e9e93770/PlumeScanner/docs/source-activity-refresh.md
 [development-commit]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/commit/a5198d0005311136ba93b81dea1961d05a8b9181
 [development-report]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/blob/a5198d0005311136ba93b81dea1961d05a8b9181/PlumeScanner/docs/studies/adaptive-vs-fixed/DECLARATION.md
+[development-data]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/blob/a5198d0005311136ba93b81dea1961d05a8b9181/PlumeScanner/outputs/adaptive-vs-fixed/development/summary.csv
+[drift-commit]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/commit/2d1e5df5909367cc058b164677f37290708a335d
 [p5-commit]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/commit/be30a5b03d212b9831cbf581c735242444b360a7
 [p5-report]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/blob/be30a5b03d212b9831cbf581c735242444b360a7/PlumeScanner/docs/studies/adaptive-vs-fixed/P5-dev-log.md
 [drift]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/blob/2d1e5df5909367cc058b164677f37290708a335d/PlumeScanner/docs/studies/adaptive-vs-fixed/exploratory/REPORT.md

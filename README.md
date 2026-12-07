@@ -12,12 +12,11 @@ I built scan-planning and observation-delivery tools for PlumeScanner and tested
 
 I built a paired comparison with the same full-field startup, estimator, and 60-second scoring window. The gate required improvement against both fixed full-field scanning (P0) and a fixed corridor (P1). [Study declaration][development-report]
 
-| Adaptive policy | Nonblank development settings that cleared both gates |
-| --- | ---: |
-| Evidence-gated scan (P3) | **9/30** |
-| Scan with a recovery reserve (P4) | **2/30** |
+![Development grid by scan time, plume width, and scenario. P3 cleared both fixed baselines in 9 of 30 settings and P4 in 2 of 30.](docs/figures/development-gates.png)
 
-P1 had lower mean loss than P0 in all 30 settings. The checker recalculates the gates from the published paired intervals. [Run the check](docs/reproduce.md#recalculate-the-development-gate)
+P4 cleared both gates in **2/30** settings. The fixed corridor P1 had lower mean loss than full-field P0 in **30/30**. Each cell in the figure counts the fixed policies for which the adaptive policy cleared the improvement gate. [Recalculate the gates and regenerate the figure](docs/reproduce.md#recalculate-the-development-gate)
+
+**Where adaptation lost.** For a small plume with continuous emission, P3 had **56.17%, 50.66%, and 10.80% higher map loss** than the fixed full scan at the three tested scan times, from fastest to slowest. All three comparisons crossed the study's deterioration threshold. [Paired development table][development-data]
 
 ## Fixed and adaptive two-scan policies each confirmed 7 of 12 leaks
 
@@ -61,6 +60,7 @@ I compared two information-gain search depths with the evidence-gated policy usi
 | Two-step active sensing (C3) | [`2eed618`][c3-commit] | [Delivered readings, completion receipts and the historical comparison][c3-report] |
 | Known-source observation refresh | [`acd8d60`][refresh-commit] | [When to reuse a reading or request a new scan][refresh-report] |
 | Adaptive versus fixed benchmark | [`a5198d0`][development-commit] | [Paired development design, fixed baselines and decision gates][development-report] |
+| Scan speed and wind sensitivity | [`2d1e5df`][drift-commit] | [Timing proxy, slow-scan paired controls, and directional-drift replay][drift] |
 | Information-gain prototype (P5) | [`be30a5b`][p5-commit] | [One-case loss, decision time and causal replay checks][p5-report] |
 
 The BEST Lab team maintains the PlumeScanner platform. My contributions build on the team’s scanner compiler, estimator, acquisition interfaces, and simulator. Related work by Xilin Yan examines source-strength inference with fixed reading histories. [Xilin Yan’s Analysis PR #16][xilin-source]
@@ -75,6 +75,8 @@ The BEST Lab team maintains the PlumeScanner platform. My contributions build on
 [refresh-report]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/blob/acd8d60161d4e53cc7a358b80daac151e9e93770/PlumeScanner/docs/source-activity-refresh.md
 [development-commit]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/commit/a5198d0005311136ba93b81dea1961d05a8b9181
 [development-report]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/blob/a5198d0005311136ba93b81dea1961d05a8b9181/PlumeScanner/docs/studies/adaptive-vs-fixed/DECLARATION.md
+[development-data]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/blob/a5198d0005311136ba93b81dea1961d05a8b9181/PlumeScanner/outputs/adaptive-vs-fixed/development/summary.csv
+[drift-commit]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/commit/2d1e5df5909367cc058b164677f37290708a335d
 [p5-commit]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/commit/be30a5b03d212b9831cbf581c735242444b360a7
 [p5-report]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/blob/be30a5b03d212b9831cbf581c735242444b360a7/PlumeScanner/docs/studies/adaptive-vs-fixed/P5-dev-log.md
 [drift]: https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/blob/2d1e5df5909367cc058b164677f37290708a335d/PlumeScanner/docs/studies/adaptive-vs-fixed/exploratory/REPORT.md
