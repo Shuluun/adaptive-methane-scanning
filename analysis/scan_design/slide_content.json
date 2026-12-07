@@ -1,0 +1,72 @@
+{
+  "figure": "outputs/scan_design_20261206_001/design_middle.png",
+  "slides": [
+    {
+      "title": "When does a smaller ROI help?",
+      "source": "Public STFC Chilbolton open-path measurements, doi:10.5286/edata/738, CC BY 4.0.",
+      "limitation": "Middle drift scenario. Instrument timing and plume geometry are scenario assumptions.",
+      "english": [
+        "I developed this design model to help choose the region of interest, the local revisit time and the interval between full sweeps. It weighs the value of a fresh reading against the error when the plume moves outside the region and the rest of the field goes stale.",
+        "Read the map by starting at the effective dwell per point. White is equal expected error and blue would indicate an improvement. No smaller region in the middle drift grid reaches either the break-even or the five percent improvement threshold. The timing markers use their grid equivalents where available.",
+        "The main scenario uses a 40 by 30 degree field, 12,000 nominal sample locations, 0.14 seconds to switch regions, and a 20 minute budget. At the 50 and 60 second timings, the best feasible smaller regions raise modeled error by 5.74 and 4.34 percent. The paired 95 percent intervals are 1.22 to 12.48 percent and 0.24 to 12.05 percent. At 480 seconds the increase is 1.54 percent, with an interval of 0.29 to 2.59 percent.",
+        "If measured angular drift is closer to the low-drift case, one test candidate is a 12 second full sweep with a 31 percent region, a 3.86 second revisit, and a full sweep after every five local revisits. Its estimated improvement is 8.35 percent, with signed error change ranging from minus 12.20 to plus 5.05 percent. We need real scan timing and plume displacement before choosing that schedule."
+      ],
+      "chinese": [
+        "这是我提出的扫描设计模型，用来选择感兴趣区的大小、局部复访时间和两次全扫的间隔。它将刷新读数的收益，与羽流跑出局部区域及其余视场读数变旧的代价放在同一个误差指标里。",
+        "从横轴的每点有效驻留时间读图。白色对应相同的期望误差，蓝色代表误差下降。中档漂移网格中，所有小于全场的 ROI 均未达到盈亏平衡或降低 5% 误差的门槛。仪器计时标记在可换算时采用统一网格口径。",
+        "主情景假定视场 40°×30°、12,000 个名义采样位置、0.14 秒换区开销及 20 分钟预算。全扫为 50 和 60 秒时，最优可行局部方案的预测误差分别增加 5.74% 和 4.34%，配对重抽样 95% 区间分别为 1.22% 至 12.48%、0.24% 至 12.05%。全扫 480 秒时增加 1.54%，区间为 0.29% 至 2.59%。",
+        "若实测角漂移接近低漂移情景，可测试 12 秒一幅的配置，ROI 占 31%，每 3.86 秒复访，每五次局部复访回一次全扫。点估计误差下降 8.35%，带符号相对误差区间为 −12.20% 至 +5.05%。选用这一排程前需要仪器实际计时和羽流位移数据。"
+      ],
+      "sources": [
+        "STFC Chilbolton controlled releases, May 2017, DOI 10.5286/edata/738. STFC timescales run 001 (path autocorrelation), and run 002 Q1, Q4 and Q5 (wind, length proxy and stale-signal error).",
+        "Scan design MODEL.md and REPORT.md. Sprint 2 hardware planning record, CODEX_PLAN_ZH.md §11."
+      ],
+      "subtitle": "Keep fixed full sweeps under middle drift, where the best adaptive schedule raises expected error by 5.74% at 50 s and 4.34% at 60 s."
+    },
+    {
+      "title": "Three consistency checks",
+      "subtitle": "Each check compares the model with results that were already available",
+      "source": "STFC Q3 replay, GasLeakScene fixed vs ROI and E2, PlumeScanner development summary.",
+      "limitation": "GasLeakScene reports detection and confirmation time. PlumeScanner reports its development objective.",
+      "english": [
+        "The model uses public STFC data. I checked its implications against the STFC optical-path replay, experiments in Yan’s GasLeakScene simulator using Xilin’s closed-loop framework, and the PlumeScanner development set.",
+        "The STFC replay measures optical-path reconstruction error. GasLeakScene measures detection and confirmation timing. The PlumeScanner development runs use a six second estimator half-life to define relative sweep speed. I rescale the STFC signal correlation separately.",
+        "For STFC at 50 seconds, the hard-region proxy predicts 16.44 percent higher error, while P-last reduces measured error by 6.34 percent. P-last uses soft prioritization and keeps serving other paths, so the model's hard escape penalty can overstate its coverage cost.",
+        "At a tenth of a second per point, GasLeakScene cannot make the first ROI decision before the 192 second deadline. The native policy confirms sooner by 33.43 seconds in the main experiment and detects three fewer basic leaks. That drop crosses the limit of two, leaving the result unresolved. The modeled escape term explains how a tradeoff can arise. The simulation summary leaves the mechanism behind the individual misses unresolved.",
+        "With increasing r, PlumeScanner's P3 advantage shrinks in the development grid. The model also becomes less favorable as the sweep slows, but it predicts higher error at every r. The simple ROI proxy and stale-error objective leave out the estimator and recovery dynamics that shape the development comparison."
+      ],
+      "chinese": [
+        "模型输入来自 STFC 公开数据。我用 STFC 光路回放、在 Yan 的 GasLeakScene 仿真器中基于 Xilin 闭环框架开展的实验，以及 PlumeScanner 开发集，分别检验模型。",
+        "STFC 回放衡量光路重建误差，GasLeakScene 衡量检出与确认耗时。PlumeScanner 开发运行使用 6 秒估计器半衰期定义相对扫速。STFC 信号相关时间另行换算。",
+        "STFC 在 50 秒周期下，硬 ROI 代理预测误差上升 16.44%，P-last 实际降低 6.34%。P-last 只提高重点区域采样优先级，同时仍访问其他光路，因此硬出界代价可能高估其覆盖损失。",
+        "GasLeakScene 每点驻留 0.10 秒时，在 192 秒截止前无法做首次 ROI 决策。主实验原生策略提前 33.43 秒确认，但基础泄漏少检出 3 个，超过预设少检上限 2 个，整体判为未分辨。模型的逃逸项说明了这种权衡如何产生。仿真汇总未能识别个别漏检的具体机制。",
+        "在 PlumeScanner 开发网格里，r 越大，P3 的优势越小。模型也随扫速减慢而更不利，但三档均预测误差上升。简化 ROI 代理使用的陈旧误差指标未体现估计器和恢复调度对开发集结果的影响。"
+      ],
+      "sources": [
+        "STFC run 002 Q3, matched-budget optical-path replay.",
+        "GasLeakScene, FIXED_VS_ROI_RESULTS.md and FIXED_VS_ROI_E2.md. Yan’s simulator and Xilin’s closed-loop framework.",
+        "PlumeScanner adaptive-vs-fixed DECLARATION and development/summary.csv. Scan design PREDICTIONS.md and REPORT.md."
+      ]
+    }
+  ],
+  "comparisons": [
+    [
+      "STFC",
+      "50 s P-last proxy\n+16.44% error",
+      "P-last −6.34%\n95% interval −10.79% to −1.96%",
+      "Mismatch"
+    ],
+    [
+      "GasLeakScene",
+      "0.10 s dwell misses the 192 s ROI decision gate",
+      "No ROI decision at 0.10 s.\nMain N: −33.43 s, 3 fewer basic detections. Unresolved.",
+      "Partial match"
+    ],
+    [
+      "PlumeScanner",
+      "P3 +13.87%, +30.42%, +33.58% as r rises",
+      "P3 −9.71%, −9.41%, −1.11%\nfor r = 0.25, 1, 4",
+      "Mismatch"
+    ]
+  ]
+}

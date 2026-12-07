@@ -1,0 +1,1186 @@
+diff --git a/PlumeScanner/CHANGELOG.md b/PlumeScanner/CHANGELOG.md
+index e9a1a49..8ef3fec 100644
+--- a/PlumeScanner/CHANGELOG.md
++++ b/PlumeScanner/CHANGELOG.md
+@@ -1,5 +1,15 @@
+ # Changelog
+ 
++## 2026-12-02 — Add the opt-in P5 information-gain candidate
++
++Rank complete physically compiled scans by useful expected variance reduction
++per receipt second. A separate OU planning belief discounts stale evidence.
++Threshold uncertainty or expected excess weights the gain, with optional
++bounded mean-observation rollout and the S1 recovery reserve. Use the shared
++S0 estimator for causal reconstruction. The [design](docs/studies/adaptive-vs-fixed/P5-design.md)
++and [development log](docs/studies/adaptive-vs-fixed/P5-dev-log.md) record the
++assumptions, configuration, engineering checks, and pending development tuning.
++
+ ## 2026-12-01 — Add the opt-in S1 recovery reserve
+ 
+ Register `full_fov_recovery_reserve_v1_candidate` as P4 in the declared
+diff --git a/PlumeScanner/SYSTEM_GOAL.md b/PlumeScanner/SYSTEM_GOAL.md
+index 5588d64..c962c12 100644
+--- a/PlumeScanner/SYSTEM_GOAL.md
++++ b/PlumeScanner/SYSTEM_GOAL.md
+@@ -1,9 +1,18 @@
+ # Plume Focus Living System Goal
+ 
+-Last updated: 2026-12-01
++Last updated: 2026-12-02
+ 
+ Overall status: `active`
+ 
++## Information-gain candidate P5 (2026-12-02)
++
++The opt-in [P5 design](docs/studies/adaptive-vs-fixed/P5-design.md) values legal
++paths by expected useful variance reduction per second, subject to the S1
++recovery reserve. The OU planning belief uses delivered readings and the shared
++S0 filter supplies online reconstruction. The candidate is scoped to engineering
++validation in the [development log](docs/studies/adaptive-vs-fixed/P5-dev-log.md).
++Development tuning and comparative performance remain open.
++
+ ## Recovery-reserve candidate S1 (2026-12-01)
+ 
+ The adaptive versus fixed study binds P4 to the opt-in
+diff --git a/PlumeScanner/docs/studies/adaptive-vs-fixed/P5-design.md b/PlumeScanner/docs/studies/adaptive-vs-fixed/P5-design.md
+new file mode 100644
+index 0000000..915fdf1
+--- /dev/null
++++ b/PlumeScanner/docs/studies/adaptive-vs-fixed/P5-design.md
+@@ -0,0 +1,86 @@
++# P5 每秒预期有用信息增益
++
++`full_fov_info_gain_v1_candidate` 在共同的首次完整全扫之后，按每秒预期有用信息增益比较完整路径。P3 用已交付读数触发或维持聚焦，再用预测信号的上分位数选区域。P4 在 P3 选定聚焦路径后检查恢复预留。P5 在给路径排名前逐条检查预留，再用随观测更新的规划 belief 决定扫哪里，以及何时复扫。
++
++P5 沿用 S0 的仪器、真值、带噪读数生成方式、首次全扫、60 s 时窗和 `J/T` 评价。P5 的 OU belief 专用于选路，在决策时只使用实际已交付的读数。共同的衰减高斯滤波器继续输出在线重建和 `J/T`。评价真值只进入模拟器和评价器。 [S0 声明](DECLARATION.md) · [S1 恢复预留](../../recovery-reserve.md)
++
++## A. 让旧观测的影响衰减
++
++规划状态沿用既有高斯 belief 的格点、初始均值 $\mu_0$ 与空间协方差 $P_0$，以及相同的束足迹观测模型。它以平稳 OU 动力学描述证据过时。设 $a=\exp(-\Delta t/\tau)$，则两次观测之间
++
++$$\mu(t+\Delta t)=\mu_0+a\,[\mu(t)-\mu_0],\qquad P(t+\Delta t)=a^2P(t)+(1-a^2)P_0.$$
++
++对观测后方差低于先验的格点，缺少新读数时，其方差单调恢复到先验。$\Delta t=0$ 保持均值和协方差。该动力学只描述规划 belief 的时间相关性，共同评分滤波器承担风致输运、扩散和源注入。默认 $\tau=6/\ln 2\approx8.656$ s，对应 S0 声明中的 6 s 均值衰减半衰期。
++
++## B. 将观测分配给边界或高信号区域
++
++给定当前规划后验第 $j$ 格的均值 $\mu_j$、标准差 $\sigma_j$ 和阈值 $\tau_c$，默认使用 `level_set`。$p_j$ 接近 $1/2$ 时，读数对判别超标边界最有价值。
++
++$$p_j=\Pr(x_j>\tau_c\mid D_t)=\Phi(z_j),\qquad z_j=(\mu_j-\tau_c)/\sigma_j,\qquad w_j=p_j(1-p_j).$$
++
++可选的 `signal_relevant` 权重沿用推导文档的期望正超额。等面积格点下，公共面积因子不影响排序。
++
++$$w_j=\mathbb E[(x_j-\tau_c)_+\mid D_t]=(\mu_j-\tau_c)\Phi(z_j)+\sigma_j\phi(z_j).$$
++
++在均匀边际先验下，所有格点权重相同，选路由覆盖、协方差和机械代价决定。读数若使一片区域的超标概率趋近 0 或 1，默认权重随之下降，阈值附近的未决区域权重相对提高。 [扫描推导，An interpretable measurement-value calculation](../../research/adaptive-beam-plume-formulation.md#an-interpretable-measurement-value-calculation)
++
++### 完整候选路径与得分
++
++参考扫描格点按列均分为八个连续条带，每条带的全高、上半和下半构成候选。候选还包括回原位后完整全扫。每条路径从实际收据所给的位置和最后曝光时钟开始，由 `compile_physical_scan` 编译。候选用完整的扫掠时长和移位时长计费，收据延迟 $L$ 另计入耗时。局部路径还受 12 s 上限及最少读数约束。
++
++把第 $i$ 次编译曝光的足迹写成 $h_i$，校正后独立传感器噪声方差写成 $r$。每次曝光前按 OU 时间推进，然后顺序使用高斯条件更新。第 $i$ 步的预期协方差更新为
++
++$$P_i^+=P_i^- - \frac{(P_i^-h_i)(P_i^-h_i)^\top}{h_i^\top P_i^- h_i+r}.$$
++
++以路径 $a$ 的预计收据时间 $t_a$ 为目标，分别计算同一时刻有、无这条路径观测时的协方差 $P_a^+$ 与 $P_a^0$。使用同一目标时刻作差，可以把观测带来的下降和 OU 方差恢复区分开。序贯条件更新同时计入读数之间的冗余。路径权重按决策时的 belief 固定，下一次决策再更新。
++
++$$G(a)=\sum_j w_j(t)\,[(P_a^0)_{jj}-(P_a^+)_{jj}],\qquad S(a)=\frac{G(a)}{t_a-t}.$$
++
++### 恢复可行性
++
++每个参与排名的候选都按 S1 的规则检查恢复余量。用候选终点、预计收据时刻及最后曝光的中点和积分时长编译从原位开始的完整恢复全扫。设候选和恢复的编译时长分别为 $d_a$ 和 $d_R$，剩余预算为 $B$，则排名要求
++
++$$d_a+L+d_R+L+\texttt{reserve\_seconds}\le B.$$
++
++没有可选路径时，可在剩余预算内执行带原因的终末 FULL，不再为它接续预留第二次 FULL。如果连这次全扫也无法完成，回退返回 NONE，剩余时窗仍进入 `J/T`。共同首次全扫和部分全扫的补扫使用原有状态机。 [S1 恢复预留](../../recovery-reserve.md#rule)
++
++## C. 有限前瞻
++
++`lookahead_depth=1` 直接最大化 $S(a)$。深度 2 或 3 先按 $S(a)$ 取前 $K$ 条合法路径，再用预测均值代替待观测值模拟执行，推进到预计收据时间。后续路径从该路径的终点、预计剩余预算及更新后的规划后验出发，继续按一步得分贪心选择。根路径按 $\sum_i G(a_i)/\sum_i (t_{a_i}-t_i)$ 排名。前 $K$ 条包含一步贪心路径，测试按相同 rollout 深度比较贪心续接序列。每次实际决策的墙钟耗时单独记录。
++
++## 与文献的关系
++
++- **信息价值。** P5 的固定权重方差下降是加权后验协方差迹的下降，接近 A-optimal design。Attia 等区分了目标后验的 A-optimal 迹准则和基于对数行列式的 D-optimal 期望信息增益。P5 的信息增益按方差下降定义。 [Attia、Alexanderian 与 Saibaba（2018），§§2.2、3.1](https://arxiv.org/html/1802.06517#S3.SS1)
++- **Informative path planning。** Singh 等把观测价值与完整路径成本放在同一预算约束下，使用高斯过程和互信息。P5 比较同一扫描器可执行的列扫路径，以目标相关的方差下降排名。 [Singh、Krause、Guestrin 与 Kaiser（2009），§2](https://s.aaai.org/Papers/JAIR/Vol34/JAIR-3420.pdf#page=3)
++- **Level-set 采集。** Gotovos 等按高斯过程置信区间对阈值上下进行分类，并把采样优先级分给分类模糊的点。P5 用超标指示量的后验方差 $p_j(1-p_j)$ 表示模糊度，再为完整扫描路径算价值。 [Gotovos、Casati、Hitz 与 Krause（2013），§§2–3](https://people.csail.mit.edu/alkisg/files/gotovos13active.pdf#page=2)
++- **OU 时间衰减。** 规划动力学采用线性 OU 转移的指数衰减和向平稳协方差回归。空间先验协方差借用现有扫描模型。 [Särkkä 与 Solin（2019），第 6 章，例 6.2 和 6.9](https://users.aalto.fi/~asolin/sde-book/sde-book.pdf#page=89)
++
++## 局限
++
++- 条带、半高区域和 FULL 是有界路径族。其他可执行几何可能有更高分。固定均值 rollout 也会忽略异常读数引起的下一步改道。
++- 纯 OU 规划模型对所有区域使用同一时间尺度，没有显式建模风致羽流平移。默认阈值有合成模型单位，现场阈值和真实仪器耗时需要独立校准。
++- 在各自的收据时刻比较方差下降速率会偏好较早交付的路径。路径价值是用于选路的代理目标，优劣仍由共同全 FoV 时窗的 `J/T` 比较。
++- 密集协方差计算随规划格点、读数数目、候选数和前瞻深度增加。决策墙钟开销需要单独测量，部署前还要验证处理时间在实际扫描周期中的占比。
++- P5 使用完整事件回放重现规划状态。旧版 READY 快照接口没有 P5 的 OU 状态适配。P5 阈值以哈希配置中的 `info_gain.concentration_threshold` 为准。
++
++## 后续写入 DECLARATION 的内容
++
++| 项目 | 当前候选默认值或绑定 |
++| --- | --- |
++| 策略 ID | `full_fov_info_gain_v1_candidate` |
++| OU 时间尺度 $\tau$ | $6/\ln 2$ s，均值半衰期 6 s |
++| 超标阈值 $\tau_c$ | 0.15 `synthetic_concentration_path` |
++| 权重 | `level_set`，备选 `signal_relevant` |
++| `lookahead_depth` | 1，可选 2 或 3 |
++| 前 K 个根路径 | 5 |
++| `reserve_seconds` | 5 s，沿用 S1 的完整恢复编译 |
++| 路径族与局部上限 | 八个条带的全高及两半高，外加回原位 FULL。局部上限 12 s |
++| 规划和评分 | 仅选路使用 OU，原估计器计算 `J/T`。运行配置序列化以上参数并记录哈希 |
++
++## 组会英文表述
++
++P5 ranks whole, executable scans by expected reduction in useful uncertainty per second of instrument time.
++
++An Ornstein–Uhlenbeck planning belief lets old information expire, while threshold uncertainty directs scans toward ambiguous plume boundaries.
++
++We keep the reconstruction filter, instrument, and evaluation horizon fixed so the paired comparison measures the effect of choosing different scans.
+diff --git a/PlumeScanner/docs/studies/adaptive-vs-fixed/P5-dev-log.md b/PlumeScanner/docs/studies/adaptive-vs-fixed/P5-dev-log.md
+new file mode 100644
+index 0000000..39af5ed
+--- /dev/null
++++ b/PlumeScanner/docs/studies/adaptive-vs-fixed/P5-dev-log.md
+@@ -0,0 +1,53 @@
++# P5 开发记录
++
++## 第 0 轮：实现与冒烟测试
++
++2026-12-02（PST）。范围为共同 `r100 / medium / continuous / seed 0` 的 P5 深度 1、P5 深度 2 和 P3 对照。运行均为单进程，Windows `BelowNormal`，OpenBLAS、OMP 和 MKL 各一线程。本轮只做工程核验。
++
++| 核验 | 命令、结果和耗时 |
++| --- | --- |
++| P5 与 S1 定向测试 | `pytest -q --tb=short --basetemp outputs/p5-smoke/pytest-target-final tests/test_info_gain_policy.py tests/test_recovery_reserve.py`，17 项通过（含 11 项 P5），36.58 s。 |
++| 全量 pytest | `pytest -q --tb=short --basetemp outputs/p5-smoke/pytest-full-native`，690 项通过，1604.25 s。受限首跑 589 项通过、101 项因 `os.link` 的 Windows 拒绝访问失败，1323.44 s。 |
++| 冒烟运行及证据路径 | `python -u scripts/run-adaptive-vs-fixed.py p5-smoke --output outputs/p5-smoke/run_001`，运行目录为当前 worktree 的 `PlumeScanner`，`PYTHONPATH=src`。 |
++| 运行环境、输入校验和、起始提交与工作树状态 | 基线 `d18a42a72b43ef69213153e552c9d66101a8edc5`，P5 分支下的工作树开发版。Windows 11，Python 3.13.5，NumPy 2.5.5，SciPy 1.18.1，OpenCV 5.1.0.95，pytest 9.2.0。运行目录的 `manifest.json` 记录输入与源代码 SHA-256、工作树状态和实际命令。 |
++
++| 策略 | `J/T` | 执行墙钟（s） | 含回放总墙钟（s） | 决策次数 | 平均决策耗时（s） | 末次收据（s） | 配置 SHA-256 |
++| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
++| P3 | 0.012812551902 | 215.52 | 422.25 | 93 | 0.214 | 59.995 | `c4d1b76a3111b9807cc8b0e8ebc09845e9d5599f8dee1dfef74c3e386c7a2b4c` |
++| P5 深度 1 | 0.014904882159 | 365.93 | 583.65 | 80 | 2.122 | 54.877 | `dc0b754b1617020fcdb99b1f68cc32acf06cdb1e4fb162fa6b68910d7620a995` |
++| P5 深度 2 | 0.014975270095 | 1003.68 | 1588.85 | 91 | 9.006 | 54.932 | `0da50f7eca984d7aa34a88ea356647e33ac039aed23b73ab928aab9d8543e958` |
++
++整批墙钟 2646.75 s。三组复用同一份评价真值，启动路径、带噪读数和收据的共同 SHA-256 为 `66933a2d02d96108c5b82d9be587b5c592ea22e6e52cc882de4f7ac2cb531453`。三组均完成首轮全扫并通过计划和因果损失回放。所有末次收据在 60 s 内，剩余时段继续计入评分。P3 完成 1 次 FULL，两组 P5 各完成 2 次。P5 两个深度均在末尾记录了恢复预留不足。
++
++与同设置 P3 相比，P5 深度 1 和 2 的 `J/T` 分别高 16.33% 和 16.88%。这些是单种子工程结果。决策墙钟单独记账，未计入机械扫描时钟。逐次决策耗时和产物哈希见本地运行目录的 `summary.json` 及三组记录。
++
++## 后续调参模板
++
++每轮开跑前填写候选范围、同等调参预算的参照策略、开发格及种子、主要指标、计算上限和选择规则。结束后补齐运行证据、配置哈希、结果与采用理由。
++
++### 第 1 轮
++
++| 项目 | 记录 |
++| --- | --- |
++| 假设、候选与参照 | |
++| 开发格、种子、计算预算、选择规则 | |
++| 命令、配置哈希与结果 | |
++| 决定及理由 | |
++
++### 第 2 轮
++
++| 项目 | 记录 |
++| --- | --- |
++| 假设、候选与参照 | |
++| 开发格、种子、计算预算、选择规则 | |
++| 命令、配置哈希与结果 | |
++| 决定及理由 | |
++
++### 第 3 轮
++
++| 项目 | 记录 |
++| --- | --- |
++| 假设、候选与参照 | |
++| 开发格、种子、计算预算、选择规则 | |
++| 命令、配置哈希与结果 | |
++| 决定及理由 | |
+diff --git a/PlumeScanner/scripts/adaptive_vs_fixed_experiment.py b/PlumeScanner/scripts/adaptive_vs_fixed_experiment.py
+index 883d311..cfebfe5 100644
+--- a/PlumeScanner/scripts/adaptive_vs_fixed_experiment.py
++++ b/PlumeScanner/scripts/adaptive_vs_fixed_experiment.py
+@@ -38,6 +38,7 @@ POLICIES = {
+ WORLD_AXES = ("speeds", "sizes", "scenarios")
+ DEVELOPMENT_SEEDS = tuple(range(5))
+ HELDOUT_POLICIES = {"P0", "P3", "P4"}
++P5_SMOKE_COORDINATE = {"speed": "r100", "size": "medium", "scenario": "continuous", "seed": 0}
+ 
+ 
+ def planned_groups(study, stage):
+@@ -351,6 +352,38 @@ def run_case(study, policy, speed, size, scenario, seed, *, verify=False, truth_
+         raise ValueError("Replay verification is restricted to the declared reference pair.")
+     start = perf_counter()
+     config = _build_case(study, policy, speed, size, scenario, seed)
++    return _execute_case(config, policy, speed, size, scenario, seed, start,
++                         verify=verify, truth_cache=truth_cache, replay=replay)
++
++
++def run_p5_smoke(study):
++    """Run only the opt-in seed-0 P3/P5 engineering comparison."""
++    from plume_focus.info_gain_execution import info_gain_config
++    from plume_focus.info_gain_policy import InfoGainSettings
++
++    if study["verify"] != P5_SMOKE_COORDINATE:
++        raise ValueError("P5 smoke requires the r100/medium/continuous/seed 0 reference coordinate.")
++    coordinate = P5_SMOKE_COORDINATE
++    _check_case(study, "P3", **coordinate)
++    cache = TruthCache()
++    for policy, depth in (("P3", None), ("P5", 1), ("P5", 2)):
++        start = perf_counter()
++        config = _build_case(study, "P3", **coordinate)
++        if depth is not None:
++            config = info_gain_config(config, settings=InfoGainSettings(
++                tau_seconds=config.session.half_life_seconds / math.log(2),
++                concentration_threshold=config.session.settings.threshold,
++                lookahead_depth=depth,
++            ), reserve_seconds=study["recovery_reserve_seconds"])
++        result = _execute_case(config, policy, **coordinate, start=start, verify=True,
++                               truth_cache=cache, capture_decisions=True)
++        if not math.isfinite(result["j_over_t"]) or result["j_over_t"] < 0:
++            raise ValueError(f"Invalid P5 smoke J/T for {policy} depth {depth}.")
++        yield {**result, "lookahead_depth": depth}
++
++
++def _execute_case(config, policy, speed, size, scenario, seed, start, *, verify=False,
++                  truth_cache=None, replay=False, capture_decisions=False):
+     truth_start = perf_counter()
+     if truth_cache is None:
+         truth = _build_truth(config)
+@@ -358,7 +391,11 @@ def run_case(study, policy, speed, size, scenario, seed, *, verify=False, truth_
+     else:
+         truth, truth_cache_hit = truth_cache.get((seed, scenario, size, speed), config)
+     truth_seconds = perf_counter() - truth_start
+-    record = run_full_fov(config, truth=truth, reuse_clean_readings=True)
++    run_args = {"truth": truth, "reuse_clean_readings": True}
++    decision_timings = []
++    if capture_decisions:
++        run_args["decision_timings"] = decision_timings
++    record = run_full_fov(config, **run_args)
+     scans = record["scans"]
+     if not scans or not scans[0]["startup_complete"] or scans[0]["plan"]["mode"] != "FULL":
+         raise ValueError("Case failed its shared complete FULL startup.")
+@@ -400,4 +437,9 @@ def run_case(study, policy, speed, size, scenario, seed, *, verify=False, truth_
+     result["wall_seconds"] = perf_counter() - start
+     if verify:
+         result["execution"] = record
++    if capture_decisions:
++        result["decision_timings"] = decision_timings
++        result["mean_decision_compute_seconds"] = (
++            sum(row["compute_seconds"] for row in decision_timings) / len(decision_timings)
++        )
+     return result
+diff --git a/PlumeScanner/scripts/run-adaptive-vs-fixed.py b/PlumeScanner/scripts/run-adaptive-vs-fixed.py
+index 2700d18..7a27af2 100644
+--- a/PlumeScanner/scripts/run-adaptive-vs-fixed.py
++++ b/PlumeScanner/scripts/run-adaptive-vs-fixed.py
+@@ -13,6 +13,7 @@ import re
+ import subprocess
+ import sys
+ from tempfile import NamedTemporaryFile
++from time import perf_counter
+ 
+ 
+ ROOT = Path(__file__).resolve().parents[1]
+@@ -256,6 +257,62 @@ def verify_stage(study, output, run_case, make_truth_cache):
+             "cases": verification_summary(stage_path, recorded)}
+ 
+ 
++def prepare_p5_smoke():
++    """Enter BelowNormal in the actual worker before importing numeric code."""
++    import ctypes
++
++    if os.name != "nt":
++        raise OSError("P5 smoke requires Windows BelowNormal process priority.")
++    kernel = ctypes.windll.kernel32
++    kernel.GetCurrentProcess.restype = ctypes.c_void_p
++    handle = ctypes.c_void_p(kernel.GetCurrentProcess())
++    below_normal = 0x4000
++    if not kernel.SetPriorityClass(handle, below_normal) or kernel.GetPriorityClass(handle) != below_normal:
++        raise OSError("Could not verify BelowNormal on the P5 smoke worker.")
++    for key in THREAD_VARIABLES:
++        os.environ[key] = "1"
++
++
++def p5_smoke_stage(study, output, run_p5_smoke):
++    allowed = ROOT / "outputs" / "p5-smoke"
++    if not output.is_relative_to(allowed) or output == allowed:
++        raise ValueError(f"Choose a new P5 smoke run directory beneath {allowed}.")
++    output.mkdir(parents=True, exist_ok=False)
++    started = perf_counter()
++    write_new_json(output / "manifest.json", {
++        "schema": "adaptive-vs-fixed-p5-smoke-v1", "coordinate": study["verify"],
++        "priority": "BelowNormal", "worker_processes": 1, "pid": os.getpid(),
++        "invocation": invocation(), "provenance": provenance(study),
++    })
++    rows = []
++    for record in run_p5_smoke(study):
++        depth = record["lookahead_depth"]
++        name = "p3.json" if depth is None else f"p5-depth{depth}.json"
++        path = output / name
++        write_new_json(path, record)
++        rows.append({
++            **{key: record[key] for key in (*JOB_KEYS, "lookahead_depth", "configuration_sha256",
++                "startup_sha256", "j_over_t", "wall_seconds", "simulate_seconds", "replay_seconds",
++                "mean_decision_compute_seconds", "last_receipt_seconds", "completed_full_scans",
++                "duration_seconds", "scan_modes", "termination", "truth_cache_hit")},
++            "decision_count": len(record["decision_timings"]),
++            "artifact": str(path), "artifact_sha256": digest(path),
++        })
++    if [(row["policy"], row["lookahead_depth"]) for row in rows] != [("P3", None), ("P5", 1), ("P5", 2)]:
++        raise ValueError("P5 smoke did not complete the three expected arms.")
++    if len({row["startup_sha256"] for row in rows}) != 1:
++        raise ValueError("P3 and P5 smoke startup geometry, evidence, or receipts differ.")
++    baseline_loss = rows[0]["j_over_t"]
++    for row in rows:
++        row["j_over_t_difference_from_p3"] = row["j_over_t"] - baseline_loss
++    summary = {
++        "stage": "p5-smoke", "status": "complete", "output": str(output), "cases": rows,
++        "wall_seconds": perf_counter() - started,
++    }
++    write_new_json(output / "summary.json", summary)
++    return summary
++
++
+ def development_stage(study, output, args, run_case, make_truth_cache, groups):
+     if args.shards > len(groups):
+         raise ValueError(f"--shards exceeds the {len(groups)} paired development groups.")
+@@ -334,6 +391,8 @@ def main():
+     phases.add_parser("declare", help="Validate configuration hashes and compile the declared mechanics.")
+     verify = phases.add_parser("verify", help="Time the declared P0/P3 development pair once.")
+     verify.add_argument("--output", type=Path, required=True, help="New directory for verification artifacts.")
++    smoke = phases.add_parser("p5-smoke", help="Run P3 and P5 depths 1 and 2 on the seed 0 reference world.")
++    smoke.add_argument("--output", type=Path, required=True, help="New run directory beneath outputs/p5-smoke/.")
+     development = phases.add_parser("development", help="Run a shard of the declared development matrix.")
+     development.add_argument("--output", type=Path, required=True, help="Directory shared by development shards.")
+     development.add_argument("--shard", type=int, default=0, help="Zero-based shard index.")
+@@ -349,6 +408,11 @@ def main():
+         parser.error(f"{args.phase} is disabled before the author-approved freeze.")
+     if args.phase == "development" and not 0 <= args.shard < args.shards:
+         parser.error("--shards must be positive and --shard must be from 0 to --shards minus 1.")
++    if args.phase == "p5-smoke":
++        try:
++            prepare_p5_smoke()
++        except OSError as error:
++            parser.error(str(error))
+ 
+     from adaptive_vs_fixed_experiment import TruthCache, describe_study, load_study, planned_groups, run_case
+ 
+@@ -362,6 +426,10 @@ def main():
+             }
+         elif args.phase == "report":
+             result = report(study, args.output.resolve(), planned_groups)
++        elif args.phase == "p5-smoke":
++            from adaptive_vs_fixed_experiment import run_p5_smoke
++
++            result = p5_smoke_stage(study, args.output.resolve(), run_p5_smoke)
+         else:
+             describe_study(study)
+             output = args.output.resolve()
+diff --git a/PlumeScanner/src/plume_focus/controller.py b/PlumeScanner/src/plume_focus/controller.py
+index b72ebcb..0a96700 100644
+--- a/PlumeScanner/src/plume_focus/controller.py
++++ b/PlumeScanner/src/plume_focus/controller.py
+@@ -50,9 +50,9 @@ class SensingController(AcquisitionController):
+         from plume_focus.recovery_reserve import RecoveryReserveScanner, RecoveryReserveSession
+         if isinstance(session, RecoveryReserveSession):
+             return RecoveryReserveScanner(session)
+-        from plume_focus.evidence_gated_loop import EvidenceGatedScanner, EvidenceGatedSession
++        from plume_focus.evidence_gated_loop import EvidenceGatedSession
+         if isinstance(session, EvidenceGatedSession):
+-            return EvidenceGatedScanner(session)
++            return session._make_controller()
+         from plume_focus.source_activity_forgetting import SourceActivityForgettingScanner, SourceActivityForgettingSession
+         if isinstance(session, SourceActivityForgettingSession):
+             return SourceActivityForgettingScanner(session)
+diff --git a/PlumeScanner/src/plume_focus/evidence_gated_loop.py b/PlumeScanner/src/plume_focus/evidence_gated_loop.py
+index 8c060df..b2f0883 100644
+--- a/PlumeScanner/src/plume_focus/evidence_gated_loop.py
++++ b/PlumeScanner/src/plume_focus/evidence_gated_loop.py
+@@ -75,6 +75,9 @@ class EvidenceGatedSession(CalibrationSession):
+                    settings=EvidenceGateSettings._from_fields(value["settings"]),
+                    **{k: v for k, v in value.items() if k not in ("instrument", "model", "settings")})
+ 
++    def _make_controller(self):
++        return EvidenceGatedScanner(self)
++
+ 
+ @dataclass(frozen=True)
+ class EvidenceGatedPlan(FullFovPlan):
+diff --git a/PlumeScanner/src/plume_focus/full_fov_execution.py b/PlumeScanner/src/plume_focus/full_fov_execution.py
+index def9b2e..eba6a39 100644
+--- a/PlumeScanner/src/plume_focus/full_fov_execution.py
++++ b/PlumeScanner/src/plume_focus/full_fov_execution.py
+@@ -107,8 +107,8 @@ def replay_event(controller,event,*,verify_plan=True):
+         raise ValueError("Unknown acquisition operation.")
+ 
+ 
+-def run_full_fov(config,*,truth=None,reuse_clean_readings=False):
+-    """One causal execution. Files and renderer are observers, not dependencies."""
++def run_full_fov(config,*,truth=None,reuse_clean_readings=False,decision_timings=None):
++    """Run one causal execution, optionally collecting timings outside its replay trace."""
+     clock=time.perf_counter()
+     source=config.build_source()
+     truth=truth or TruthQuadrature(source,0.,config.duration_seconds,config.model.grid_shape,
+@@ -121,7 +121,15 @@ def run_full_fov(config,*,truth=None,reuse_clean_readings=False):
+         source,noise_std=0.,seed=config.seed,gain=config.model.gain,offset=config.model.offset)
+     now=0.;pose=config.session.home_yx;events=[];scans=[];termination='horizon_complete'
+     while now<config.duration_seconds-1e-9:
+-        plan=controller.plan_next(now,pose,ScanRequestV1(config.duration_seconds-now),wind=config.wind)
++        request = ScanRequestV1(config.duration_seconds - now)
++        if decision_timings is not None:
++            decision_started = time.perf_counter()
++        plan=controller.plan_next(now,pose,request,wind=config.wind)
++        if decision_timings is not None:
++            decision_timings.append({
++                'at_seconds': now, 'compute_seconds': time.perf_counter() - decision_started,
++                'mode': plan.mode, 'reason': plan.reason,
++            })
+         events.append({'operation':'plan_next','at_seconds':now,'position_yx':pose,
+             'remaining_seconds':config.duration_seconds-now,'wind':config.wind.to_dict(),'plan':plan.to_dict()})
+         if not plan.samples:
+@@ -179,6 +187,9 @@ def verify_replay(record,*,truth=None):
+ 
+ 
+ def decode_config(value):
++    if value.get('message_type')=='InfoGainRunConfig':
++        from plume_focus.info_gain_execution import InfoGainRunConfig
++        return InfoGainRunConfig.from_dict(value)
+     if value.get('message_type')=='RecoveryReserveRunConfig':
+         from plume_focus.recovery_reserve_execution import RecoveryReserveRunConfig
+         return RecoveryReserveRunConfig.from_dict(value)
+diff --git a/PlumeScanner/src/plume_focus/full_fov_loop.py b/PlumeScanner/src/plume_focus/full_fov_loop.py
+index ab17e28..b72613e 100644
+--- a/PlumeScanner/src/plume_focus/full_fov_loop.py
++++ b/PlumeScanner/src/plume_focus/full_fov_loop.py
+@@ -168,7 +168,11 @@ class FullFovController(AcquisitionController):
+         return plan
+ 
+     def _plan_followup(self, now_seconds, current_position, remaining_seconds):
+-        """Optional allocation after a complete FULL, on the common receipt clock."""
++        """Optional allocation after a complete FULL, on the common receipt clock.
++
++        A FULL choice can supply its compiled path or request the standard
++        return-home path by supplying None, with an explicit fallback reason.
++        """
+         return None
+ 
+     def _on_plan_opened(self, plan):
+@@ -228,13 +232,19 @@ class FullFovController(AcquisitionController):
+         reason = "startup" if not self.startup_complete else "resume_full_scan"
+         focus_block_reason = None
+         eligible = ()
++        followup = None
++        selected_full = None
+         if self._full_missing is None:
+             followup = self._plan_followup(now_seconds, tuple(current_position), remaining)
+             if followup is not None:
+                 path, mode, reason = followup
+-                core = path.requested_cells if mode == "FOCUS" else ()
+-                return result(path, mode, reason, eligible=path.requested_cells, core=core)
+-        if self._full_missing is None and self._focus_supported(gate_mean):
++                if mode != "FULL":
++                    core = path.requested_cells if mode == "FOCUS" else ()
++                    return result(path, mode, reason, eligible=path.requested_cells, core=core)
++                selected_full = path
++                if path is None:
++                    focus_block_reason = reason
++        if self._full_missing is None and followup is None and self._focus_supported(gate_mean):
+             ceiling = min(remaining, cfg.focus_seconds)
+             distribution = self.predictive_distribution(now_seconds+ceiling/2, shape)
+             upper = distribution.quantile(cfg.upper_quantile).ravel()
+@@ -259,13 +269,13 @@ class FullFovController(AcquisitionController):
+                 reason = focus_block_reason
+             else:
+                 reason = "empty_focus_region" if not eligible else "focus_infeasible"
+-        elif self._full_missing is None:
++        elif self._full_missing is None and followup is None:
+             reason = "signal_not_supported"
+         if self._full_missing is None:
+             self._epoch += 1
+             self._full_missing = np.ones(shape, bool)
+             self._return_pending = True
+-        path = compile(self._full_missing, self._return_pending)
++        path = selected_full if selected_full is not None else compile(self._full_missing, self._return_pending)
+         if path.duration_seconds+receipt_lag > remaining+1e-9:
+             return result(compile(np.zeros(shape, bool)), "NONE", focus_block_reason or "incomplete_full_scan_budget",
+                           eligible, path.duration_seconds+receipt_lag)
+diff --git a/PlumeScanner/src/plume_focus/info_gain_execution.py b/PlumeScanner/src/plume_focus/info_gain_execution.py
+new file mode 100644
+index 0000000..f3c6897
+--- /dev/null
++++ b/PlumeScanner/src/plume_focus/info_gain_execution.py
+@@ -0,0 +1,36 @@
++"""Opt-in headless configuration and replay binding for P5."""
++from dataclasses import dataclass, fields
++
++from plume_focus.evidence_gated_execution import EvidenceGatedRunConfig
++from plume_focus.evidence_gated_loop import EvidenceGatedSession
++from plume_focus.info_gain_policy import (
++    INFO_GAIN_POLICY_ID, InfoGainSession, InfoGainSettings,
++)
++from plume_focus.recovery_reserve import DEFAULT_RESERVE_SECONDS
++
++
++@dataclass(frozen=True)
++class InfoGainRunConfig(EvidenceGatedRunConfig):
++    session: InfoGainSession
++
++    def __post_init__(self):
++        super().__post_init__()
++        if not isinstance(self.session, InfoGainSession):
++            raise TypeError("Information-gain session required.")
++
++    def make_controller(self):
++        return self.session._make_controller()
++
++
++def info_gain_config(config: EvidenceGatedRunConfig, *, settings: InfoGainSettings | None = None,
++                     reserve_seconds: float = DEFAULT_RESERVE_SECONDS) -> InfoGainRunConfig:
++    """Reuse the world and evaluated estimator while opting into P5 allocation."""
++    session_fields = {field.name: getattr(config.session, field.name) for field in fields(EvidenceGatedSession)}
++    session_fields["policy_id"] = INFO_GAIN_POLICY_ID
++    session = InfoGainSession(
++        **session_fields, info_gain=InfoGainSettings() if settings is None else settings,
++        reserve_seconds=reserve_seconds,
++    )
++    run_fields = {field.name: getattr(config, field.name) for field in fields(EvidenceGatedRunConfig)
++                  if field.name != "session"}
++    return InfoGainRunConfig(session=session, **run_fields)
+diff --git a/PlumeScanner/src/plume_focus/info_gain_policy.py b/PlumeScanner/src/plume_focus/info_gain_policy.py
+new file mode 100644
+index 0000000..449e31e
+--- /dev/null
++++ b/PlumeScanner/src/plume_focus/info_gain_policy.py
+@@ -0,0 +1,290 @@
++"""Causal, physically compiled information-gain allocation for the P5 candidate."""
++from dataclasses import dataclass
++from functools import lru_cache
++import math
++from typing import ClassVar, Literal
++
++import numpy as np
++from scipy.special import ndtr
++
++from plume_focus.calibrated_scanner import CalibratedScanner
++from plume_focus.evidence_gated_loop import EvidenceGatedSession
++from plume_focus.physical_scan import PhysicalPlan, compile_physical_scan
++from plume_focus.recovery_reserve import (
++    DEFAULT_RESERVE_SECONDS, RECOVERY_RESERVE_INSUFFICIENT, recovery_required_seconds,
++)
++from plume_focus.sensing_contracts import Position, finite
++from plume_focus.sensing_session import RequiredMessage, required_fields
++from plume_focus.signal_belief import GaussianSignalBelief, observation_weights, positive_expectation
++
++
++INFO_GAIN_POLICY_ID = "full_fov_info_gain_v1_candidate"
++DEFAULT_TAU_SECONDS = 6.0 / math.log(2.0)
++WeightType = Literal["level_set", "signal_relevant"]
++
++
++@dataclass(frozen=True)
++class InfoGainSettings(RequiredMessage):
++    tau_seconds: float = DEFAULT_TAU_SECONDS
++    concentration_threshold: float = 0.15
++    weight_type: WeightType = "level_set"
++    lookahead_depth: int = 1
++    lookahead_k: int = 5
++
++    def __post_init__(self):
++        finite("OU e-folding time", self.tau_seconds, positive=True)
++        finite("concentration threshold", self.concentration_threshold, minimum=-math.inf)
++        if self.weight_type not in ("level_set", "signal_relevant"):
++            raise ValueError("Unknown information-gain weight.")
++        if type(self.lookahead_depth) is not int or self.lookahead_depth not in (1, 2, 3):
++            raise ValueError("Lookahead depth must be 1, 2 or 3.")
++        if type(self.lookahead_k) is not int or self.lookahead_k < 1:
++            raise ValueError("Lookahead K must be a positive integer.")
++
++
++@dataclass(frozen=True)
++class InfoGainSession(EvidenceGatedSession):
++    _POLICY_ID: ClassVar[str] = INFO_GAIN_POLICY_ID
++    policy_id: str = _POLICY_ID
++    info_gain: InfoGainSettings = InfoGainSettings()
++    reserve_seconds: float = DEFAULT_RESERVE_SECONDS
++
++    def __post_init__(self):
++        super().__post_init__()
++        if not isinstance(self.info_gain, InfoGainSettings):
++            raise TypeError("Validated information-gain settings required.")
++        finite("recovery reserve", self.reserve_seconds)
++        object.__setattr__(self, "reserve_seconds", float(self.reserve_seconds))
++
++    @classmethod
++    def _from_fields(cls, value):
++        required_fields(cls, value)
++        return super()._from_fields({
++            **value, "info_gain": InfoGainSettings._from_fields(value["info_gain"]),
++        })
++
++    def _make_controller(self):
++        return InfoGainScanner(self)
++
++
++class OrnsteinUhlenbeckBelief(GaussianSignalBelief):
++    """Planning field with a stationary spatial prior and no forced emission."""
++
++    def __init__(self, model, *, tau_seconds=DEFAULT_TAU_SECONDS):
++        super().__init__(model, transport_id="zero_inflow_v1")
++        finite("OU e-folding time", tau_seconds, positive=True)
++        self.tau_seconds = tau_seconds
++        self.prior_covariance = self.covariance.copy()
++        self.prior_covariance.flags.writeable = False
++
++    def clone(self):
++        result = super().clone()
++        result.tau_seconds = self.tau_seconds
++        result.prior_covariance = self.prior_covariance
++        return result
++
++    def advance(self, target_seconds, wind=None, source=None):
++        finite("OU prediction time", target_seconds)
++        elapsed = target_seconds - self.time_seconds
++        if elapsed < -1e-10:
++            raise ValueError("OU belief cannot advance backwards.")
++        if elapsed <= 0:
++            return
++        retention = math.exp(-elapsed / self.tau_seconds)
++        replenishment = -math.expm1(-2 * elapsed / self.tau_seconds)
++        self.mean -= self.config.initial_mean
++        self.mean *= retention
++        self.mean += self.config.initial_mean
++        self.covariance *= retention**2
++        self.covariance += replenishment * self.prior_covariance
++        self.time_seconds = target_seconds
++
++
++def level_set_weights(mean, variance, concentration_threshold, weight_type="level_set"):
++    """Weight the latent grid by threshold uncertainty or expected excess."""
++    if weight_type == "signal_relevant":
++        return positive_expectation(mean, variance, concentration_threshold)
++    if weight_type != "level_set":
++        raise ValueError("Unknown information-gain weight.")
++    std = np.sqrt(np.maximum(variance, 0))
++    standardized = np.divide(
++        np.asarray(mean) - concentration_threshold, std, out=np.zeros_like(std), where=std > 0,
++    )
++    return np.where(std > 0, ndtr(standardized) * ndtr(-standardized), 0.0)
++
++
++@lru_cache(maxsize=4096)
++def _observation_stencil(shape, position_yx, footprint):
++    weights = observation_weights(shape, position_yx, footprint)
++    ids = np.flatnonzero(weights)
++    return ids, weights[ids]
++
++
++def expected_path_gain(belief, path, weights, receipt_lag):
++    """Condition sequentially at exposure midpoints, scoring at the receipt."""
++    updated = belief.clone()
++    updated.advance(path.started_at_seconds)
++    receipt_time = path.completed_at_seconds + receipt_lag
++    gain = 0.0
++    noise_variance = (belief.config.sensor_noise_std / belief.config.gain) ** 2
++    for sample in path.samples:
++        updated.advance(sample.acquired_at_seconds)
++        ids, stencil = _observation_stencil(
++            belief.config.grid_shape, sample.position_yx, sample.footprint,
++        )
++        cross = updated.covariance[:, ids] @ stencil
++        innovation_variance = float(stencil @ cross[ids] + noise_variance)
++        # A hypothetical reading at the current predictive mean has zero residual.
++        updated.covariance -= np.outer(cross, cross) / innovation_variance
++        receipt_discount = math.exp(-2 * (receipt_time - sample.acquired_at_seconds) / belief.tau_seconds)
++        gain += receipt_discount * float(weights @ (cross * cross)) / innovation_variance
++    updated.advance(receipt_time)
++    return gain, updated
++
++
++@dataclass(frozen=True)
++class _PlanningState:
++    belief: OrnsteinUhlenbeckBelief
++    position_yx: Position
++    remaining_seconds: float
++    scan_index: int
++    last_acquired_at: float | None
++    last_integration: float | None
++
++
++@dataclass(frozen=True)
++class ScoredPath:
++    path: PhysicalPlan
++    mode: Literal["FULL", "FOCUS"]
++    gain: float
++    duration: float
++    next_state: _PlanningState
++    reason: str = "info_gain_selected"
++
++    @property
++    def rate(self):
++        return self.gain / self.duration
++
++
++def select_path(candidates_for_state, state, *, depth, top_k):
++    """Rank roots by cumulative gain per charged second under greedy continuations."""
++    ranked = sorted(candidates_for_state(state), key=lambda action: action.rate, reverse=True)
++    if not ranked:
++        return None, 0.0
++    if depth == 1:
++        return ranked[0], ranked[0].rate
++
++    def rollout_rate(first):
++        gain, duration, future = first.gain, first.duration, first.next_state
++        for _ in range(depth - 1):
++            followup = max(candidates_for_state(future), key=lambda action: action.rate, default=None)
++            if followup is None:
++                break
++            gain += followup.gain
++            duration += followup.duration
++            future = followup.next_state
++        return gain / duration
++
++    return max(((action, rollout_rate(action)) for action in ranked[:top_k]), key=lambda result: result[1])
++
++
++def _focus_masks(shape):
++    """Try balanced column bands, at full height and at either half height."""
++    rows, cols = shape
++    bands = np.array_split(np.arange(cols), min(8, cols))
++    for columns in bands:
++        for top, bottom in dict.fromkeys(((0, rows), (0, rows // 2), (rows // 2, rows))):
++            if top == bottom or (top == 0 and bottom == rows and len(columns) == cols):
++                continue
++            mask = np.zeros(shape, dtype=bool)
++            mask[top:bottom, columns] = True
++            yield mask
++
++
++class InfoGainScanner(CalibratedScanner):
++    """P5 uses a separate planning belief and the common calibrated evaluator."""
++
++    def __init__(self, session: InfoGainSession):
++        if not isinstance(session, InfoGainSession):
++            raise TypeError("Information-gain session required.")
++        super().__init__(session)
++        self._planning_belief = OrnsteinUhlenbeckBelief(
++            session.model, tau_seconds=session.info_gain.tau_seconds,
++        )
++        self._focus_geometries = tuple(_focus_masks(self.capabilities.lattice_shape))
++        self._full_geometry = np.ones(self.capabilities.lattice_shape, dtype=bool)
++
++    def _on_scan_finished(self, receipt):
++        # The common lifecycle has validated the receipt and delivered readings.
++        # No decision uses the sidecar until this action has closed.
++        readings = sorted(self._pending.values(), key=lambda reading: (reading.acquired_at_seconds, reading.reading_id))
++        for reading in readings:
++            self._planning_belief.assimilate(reading, self._wind)
++        self._planning_belief.advance(receipt.received_at_seconds)
++
++    def _rankable_paths(self, state):
++        settings = self.session.settings
++        receipt_lag = settings.completion_overrun_seconds + settings.delivery_delay_seconds
++
++        def compile_path(mask, return_home=None):
++            return compile_physical_scan(
++                mask, self.session.instrument, scan_id=f"scan-{state.scan_index:06d}",
++                started_at_seconds=state.belief.time_seconds, current_position=state.position_yx,
++                last_reading_at_seconds=state.last_acquired_at, last_integration_seconds=state.last_integration,
++                return_home=return_home,
++            )
++
++        def reserves_recovery(path):
++            required = recovery_required_seconds(
++                path, self.session.instrument, self.session.home_yx,
++                delivery_delay_seconds=settings.delivery_delay_seconds,
++                completion_overrun_seconds=settings.completion_overrun_seconds,
++                reserve_seconds=self.session.reserve_seconds,
++            )
++            return required <= state.remaining_seconds + 1e-9
++
++        info = self.session.info_gain
++        weights = level_set_weights(
++            state.belief.mean, np.diag(state.belief.covariance), info.concentration_threshold, info.weight_type,
++        )
++
++        def evaluate(path, mode, reason):
++            gain, future = expected_path_gain(state.belief, path, weights, receipt_lag)
++            duration = path.duration_seconds + receipt_lag
++            last = path.samples[-1]
++            next_state = _PlanningState(
++                future, path.final_position_yx, max(0.0, state.remaining_seconds - duration),
++                state.scan_index + 1, last.acquired_at_seconds, last.integration_seconds,
++            )
++            return ScoredPath(path, mode, gain, duration, next_state, reason)
++
++        ceiling = min(state.remaining_seconds, settings.focus_seconds)
++        local_paths = [] if settings.full_scan_only else [compile_path(mask) for mask in self._focus_geometries]
++        feasible = [path for path in local_paths if len(path.samples) >= settings.minimum_readings
++                    and path.duration_seconds + receipt_lag <= ceiling + 1e-9]
++        candidates = [evaluate(path, "FOCUS", "info_gain_selected") for path in feasible if reserves_recovery(path)]
++        full = compile_path(self._full_geometry, return_home=self.session.home_yx)
++        fallback = RECOVERY_RESERVE_INSUFFICIENT if feasible else "no_feasible_focus_path"
++        if full.duration_seconds + receipt_lag <= state.remaining_seconds + 1e-9:
++            if not candidates:
++                candidates.append(evaluate(full, "FULL", fallback))
++            elif reserves_recovery(full):
++                candidates.append(evaluate(full, "FULL", "info_gain_full"))
++        return candidates, fallback
++
++    def _plan_followup(self, now_seconds, current_position, remaining_seconds):
++        self._planning_belief.advance(now_seconds)
++        last = self._last_detector_reading
++        state = _PlanningState(
++            self._planning_belief, current_position, remaining_seconds, self._scan_count,
++            last.acquired_at_seconds if last else None, last.integration_seconds if last else None,
++        )
++        initial, fallback = self._rankable_paths(state)
++        settings = self.session.info_gain
++        selected, _ = select_path(
++            lambda future: initial if future is state else self._rankable_paths(future)[0],
++            state, depth=settings.lookahead_depth, top_k=settings.lookahead_k,
++        )
++        if selected is None:
++            return None, "FULL", fallback
++        return selected.path, selected.mode, selected.reason
+diff --git a/PlumeScanner/src/plume_focus/recovery_reserve.py b/PlumeScanner/src/plume_focus/recovery_reserve.py
+index 85d260d..64fe012 100644
+--- a/PlumeScanner/src/plume_focus/recovery_reserve.py
++++ b/PlumeScanner/src/plume_focus/recovery_reserve.py
+@@ -14,6 +14,24 @@ DEFAULT_RESERVE_SECONDS = 5.0
+ RECOVERY_RESERVE_INSUFFICIENT = "recovery_reserve_insufficient"
+ 
+ 
++def recovery_required_seconds(path, instrument, home_yx, *, delivery_delay_seconds,
++                              completion_overrun_seconds, reserve_seconds):
++    """Charge the candidate and full return using the two planned receipt clocks."""
++    receipt_lag = delivery_delay_seconds + completion_overrun_seconds
++    last_sample = path.samples[-1]
++    received_at = path.completed_at_seconds + completion_overrun_seconds + delivery_delay_seconds
++    recovery = compile_physical_scan(
++        np.ones(path.lattice_shape, dtype=bool), instrument,
++        scan_id=f"{path.scan_id}:recovery",
++        started_at_seconds=received_at,
++        current_position=path.final_position_yx,
++        last_reading_at_seconds=last_sample.acquired_at_seconds,
++        last_integration_seconds=last_sample.integration_seconds,
++        return_home=home_yx,
++    )
++    return path.duration_seconds + receipt_lag + recovery.duration_seconds + receipt_lag + reserve_seconds
++
++
+ @dataclass(frozen=True)
+ class RecoveryReserveSession(EvidenceGatedSession):
+     """The P3 evidence gate together with a planned recovery reserve."""
+@@ -34,24 +52,13 @@ class RecoveryReserveScanner(EvidenceGatedScanner):
+         super().__init__(session)
+ 
+     def _focus_block_reason(self, path, remaining, receipt_lag):
+-        # A normal continuation becomes available at the focus receipt.
+-        # Carry the last exposure clock through the exact physical compiler.
+-        last_sample = path.samples[-1]
+         settings = self.session.settings
+-        received_at = (path.completed_at_seconds + settings.completion_overrun_seconds
+-                       + settings.delivery_delay_seconds)
+-        recovery = compile_physical_scan(
+-            np.ones(self.capabilities.lattice_shape, dtype=bool),
+-            self.session.instrument,
+-            scan_id=f"scan-{self._scan_count + 1:06d}",
+-            started_at_seconds=received_at,
+-            current_position=path.final_position_yx,
+-            last_reading_at_seconds=last_sample.acquired_at_seconds,
+-            last_integration_seconds=last_sample.integration_seconds,
+-            return_home=self.session.home_yx,
++        required = recovery_required_seconds(
++            path, self.session.instrument, self.session.home_yx,
++            delivery_delay_seconds=settings.delivery_delay_seconds,
++            completion_overrun_seconds=settings.completion_overrun_seconds,
++            reserve_seconds=self.session.reserve_seconds,
+         )
+-        required = (path.duration_seconds + receipt_lag + recovery.duration_seconds
+-                    + receipt_lag + self.session.reserve_seconds)
+         return RECOVERY_RESERVE_INSUFFICIENT if required > remaining + 1e-9 else None
+ 
+     def _decorate_plan(self, plan, core):
+diff --git a/PlumeScanner/tests/test_info_gain_policy.py b/PlumeScanner/tests/test_info_gain_policy.py
+new file mode 100644
+index 0000000..f82aa9c
+--- /dev/null
++++ b/PlumeScanner/tests/test_info_gain_policy.py
+@@ -0,0 +1,279 @@
++from dataclasses import replace
++import json
++import math
++from pathlib import Path
++
++import numpy as np
++import pytest
++
++from plume_focus.controller import SensingController
++from plume_focus.full_fov_execution import decode_config, run_full_fov, verify_replay
++from plume_focus.info_gain_execution import info_gain_config
++from plume_focus.info_gain_policy import (
++    InfoGainSettings,
++    InfoGainScanner,
++    OrnsteinUhlenbeckBelief,
++    ScoredPath,
++    expected_path_gain,
++    level_set_weights,
++    select_path,
++)
++from plume_focus.physical_scan import compile_physical_scan
++from plume_focus.recovery_reserve import RECOVERY_RESERVE_INSUFFICIENT
++from plume_focus.sensing_counterfactual import TruthQuadrature
++from plume_focus.signal_belief import SignalModelConfig, observation_weights
++from test_adaptive_vs_fixed_policy import small_config
++from test_evidence_gate import execute, plan
++from test_recovery_reserve import actual_recovery_after_focus
++from test_sensing_v1 import profile
++
++
++THRESHOLD = 0.15
++
++
++def column_path(column=0, *, instrument=None, start=(0.0, 0.5), home=None):
++    instrument = instrument or profile()
++    mask = np.zeros(instrument.lattice_shape, dtype=bool)
++    mask[:, column] = True
++    return compile_physical_scan(
++        mask, instrument, scan_id=f"column-{column}", started_at_seconds=0.0,
++        current_position=start, return_home=home,
++    )
++
++
++def test_ou_recovers_prior_monotonically_and_zero_time_preserves_posterior():
++    model = SignalModelConfig(grid_shape=(2, 2), initial_mean=0.1)
++    belief = OrnsteinUhlenbeckBelief(model, tau_seconds=6.0 / math.log(2.0))
++    prior = belief.clone()
++    belief.condition(0.8, np.array([1.0, 0.0, 0.0, 0.0]), 0.0025)
++    posterior = belief.clone()
++
++    belief.advance(0.0)
++    np.testing.assert_array_equal(belief.mean, posterior.mean)
++    np.testing.assert_array_equal(belief.covariance, posterior.covariance)
++
++    variances = [belief.covariance[0, 0]]
++    for seconds in (6.0, 12.0, 24.0, 60.0, 240.0):
++        belief.advance(seconds)
++        variances.append(belief.covariance[0, 0])
++        persistence = 2.0 ** (-seconds / 6.0)
++        np.testing.assert_allclose(belief.mean, prior.mean + persistence * (posterior.mean - prior.mean))
++        np.testing.assert_allclose(
++            belief.covariance,
++            prior.covariance + persistence ** 2 * (posterior.covariance - prior.covariance),
++        )
++
++    assert np.all(np.diff(variances) > 0)
++    np.testing.assert_allclose(belief.mean, prior.mean, atol=1e-12)
++    np.testing.assert_allclose(belief.covariance, prior.covariance, atol=1e-12)
++
++
++def test_symmetric_paths_have_equal_rates_under_uninformative_prior():
++    model = SignalModelConfig(grid_shape=(4, 4))
++    belief = OrnsteinUhlenbeckBelief(model)
++    weights = level_set_weights(belief.mean, np.diag(belief.covariance), THRESHOLD)
++    np.testing.assert_array_equal(weights, np.full(16, weights[0]))
++    assert weights[0] > 0.0
++
++    left, right = column_path(0), column_path(3)
++    assert left.duration_seconds == pytest.approx(right.duration_seconds)
++    left_gain, _ = expected_path_gain(belief, left, weights, 0.0)
++    right_gain, _ = expected_path_gain(belief, right, weights, 0.0)
++    assert left_gain > 0.0
++    assert left_gain / left.duration_seconds == pytest.approx(right_gain / right.duration_seconds)
++
++
++def test_conditioned_boundary_outranks_confident_high_signal():
++    model = SignalModelConfig(grid_shape=(4, 4), correlation_length=0.02)
++    belief = OrnsteinUhlenbeckBelief(model)
++    basis = np.eye(16)
++    for node in range(16):
++        column = node % 4
++        # All but the left-hand column are clearly above the threshold.
++        observed = THRESHOLD if column == 0 else 0.8
++        belief.condition(observed, basis[node], 0.0025)
++
++    variances = np.diag(belief.covariance)
++    boundary = level_set_weights(belief.mean, variances, THRESHOLD)
++    excess = level_set_weights(belief.mean, variances, THRESHOLD, "signal_relevant")
++    assert np.all(boundary[::4] > 0.24)
++    assert np.all(boundary[3::4] < 1e-8)
++    assert np.all(excess[3::4] > excess[::4])
++
++    left, right = column_path(0), column_path(3)
++    left_gain, _ = expected_path_gain(belief, left, boundary, 0.0)
++    right_gain, _ = expected_path_gain(belief, right, boundary, 0.0)
++    assert left_gain > 0.0 and left_gain > 10 * right_gain
++
++
++def test_expected_gain_uses_compiled_exposures_travel_and_receipt_clock():
++    model = SignalModelConfig(grid_shape=(4, 4))
++    belief = OrnsteinUhlenbeckBelief(model, tau_seconds=3.0)
++    raw = column_path(3, start=(0.75, 0.25))
++    path = column_path(3, start=(0.75, 0.25), home=(0.0, 0.0))
++    assert path.duration_seconds > raw.duration_seconds
++
++    receipt_lag = 0.625
++    weights = np.linspace(0.1, 0.3, 16)
++    gain, predicted = expected_path_gain(belief, path, weights, receipt_lag)
++    receipt = path.completed_at_seconds + receipt_lag
++    assert predicted.time_seconds == pytest.approx(receipt)
++    assert predicted.time_seconds - path.started_at_seconds == pytest.approx(
++        sum(segment.completed_at_seconds - segment.started_at_seconds for segment in path.segments)
++        + receipt_lag
++    )
++
++    # An independent joint Gaussian computes the same path reduction from the
++    # stationary prior. This charges correlated exposures only once.
++    observation_times = np.array([sample.acquired_at_seconds for sample in path.samples])
++    observations = np.array([
++        observation_weights(model.grid_shape, sample.position_yx, sample.footprint)
++        for sample in path.samples
++    ])
++    time_covariance = np.exp(-np.abs(observation_times[:, None] - observation_times[None, :]) / 3.0)
++    observations_covariance = ((observations @ belief.covariance @ observations.T) * time_covariance
++                               + np.eye(len(observations)) * (model.sensor_noise_std / model.gain) ** 2)
++    cross = (belief.covariance @ observations.T) * np.exp(-(receipt - observation_times) / 3.0)
++    reduction = cross @ np.linalg.solve(observations_covariance, cross.T)
++    assert gain == pytest.approx(weights @ np.diag(reduction))
++    np.testing.assert_allclose(predicted.covariance, belief.covariance - reduction, atol=1e-13)
++    np.testing.assert_allclose(predicted.mean, belief.mean)
++
++    immediate_gain, _ = expected_path_gain(belief, path, weights, 0.0)
++    assert gain == pytest.approx(immediate_gain * math.exp(-2.0 * receipt_lag / 3.0))
++    assert belief.time_seconds == 0.0
++
++
++def test_gain_is_monotone_in_reducible_variance_with_fixed_weights():
++    low = OrnsteinUhlenbeckBelief(SignalModelConfig(grid_shape=(4, 4), initial_std=0.1))
++    high = OrnsteinUhlenbeckBelief(replace(low.config, initial_std=0.3))
++    path = column_path()
++    weights = np.full(16, 0.2)
++    low_gain, _ = expected_path_gain(low, path, weights, 0.25)
++    high_gain, _ = expected_path_gain(high, path, weights, 0.25)
++    assert high_gain > low_gain > 0.0
++
++
++def test_depth_one_agrees_with_greedy_and_two_steps_compares_cumulative_rate():
++    first = ScoredPath("first", "FOCUS", 5.0, 1.0, "after_first")
++    second = ScoredPath("second", "FOCUS", 4.0, 1.0, "after_second")
++    greedy_tail = ScoredPath("first_tail", "FOCUS", 1.0, 3.0, "done")
++    better_tail = ScoredPath("second_tail", "FOCUS", 3.0, 1.0, "done")
++    options = {
++        "start": [second, first],
++        "after_first": [greedy_tail],
++        "after_second": [better_tail],
++        "done": [],
++    }
++
++    chosen, rate = select_path(options.__getitem__, "start", depth=1, top_k=5)
++    assert chosen.path == first.path and rate == pytest.approx(first.gain / first.duration)
++
++    chosen, rate = select_path(options.__getitem__, "start", depth=2, top_k=5)
++    greedy_rate = (first.gain + greedy_tail.gain) / (first.duration + greedy_tail.duration)
++    assert chosen.path == second.path and rate >= greedy_rate
++    assert rate == pytest.approx((second.gain + better_tail.gain) / (second.duration + better_tail.duration))
++    restricted, restricted_rate = select_path(options.__getitem__, "start", depth=2, top_k=1)
++    assert restricted.path == first.path and restricted_rate == pytest.approx(greedy_rate)
++
++
++@pytest.mark.parametrize("slack,mode", [(-1e-5, "FULL"), (0.0, "FOCUS")])
++def test_reserve_boundary_and_complete_full_fallback(slack, mode):
++    config = info_gain_config(small_config())
++    candidate = config.make_controller()
++    session = candidate.session
++    settings = session.settings
++    startup = plan(candidate)
++    actual = execute(candidate, startup, 0.15, delay=settings.delivery_delay_seconds,
++                     overrun=settings.completion_overrun_seconds)
++    last = actual.readings[-1]
++    clock = actual.receipt.received_at_seconds
++    local_costs = {}
++    for column in range(session.instrument.lattice_shape[1]):
++        mask = np.zeros(session.instrument.lattice_shape, dtype=bool)
++        mask[:, column] = True
++        focus = compile_physical_scan(
++            mask, session.instrument, scan_id="local-focus", started_at_seconds=clock,
++            current_position=actual.receipt.final_position_yx, last_reading_at_seconds=last.acquired_at_seconds,
++            last_integration_seconds=last.integration_seconds,
++        )
++        recovery = actual_recovery_after_focus(focus, session)
++        local_costs[focus.requested_cells] = recovery.receipt.received_at_seconds - clock + session.reserve_seconds
++    budget = min(local_costs.values()) + slack
++    offered = plan(candidate, budget)
++
++    assert offered.mode == mode
++    if mode == "FOCUS":
++        assert offered.reason == "info_gain_selected"
++        assert local_costs[offered.requested_cells] == pytest.approx(budget)
++        return
++
++    full = actual_recovery_after_focus(startup, session)
++    assert offered.reason == RECOVERY_RESERVE_INSUFFICIENT
++    assert offered.full_epoch == startup.full_epoch + 1
++    assert offered.return_home_until_seconds > offered.started_at_seconds
++    assert offered.required_duration_seconds == pytest.approx(full.receipt.received_at_seconds - clock)
++    assert offered.swept_cells == tuple(range(math.prod(session.instrument.lattice_shape)))
++    assert offered.samples == full.executed_plan.samples
++
++
++def test_opt_in_keeps_p3_hash_and_includes_each_p5_parameter_in_its_hash():
++    source = Path(__file__).resolve().parents[1] / "configs/evidence-gated-focus/coarse-demo.json"
++    original = decode_config(json.loads(source.read_text(encoding="utf-8")))
++    assert original.digest == "2c43534d49a0596c3fbeae372c90d01333d3a42492ffc1e82ae924b02b276446"
++    assert original.session.digest == "9ecad48119d93d483e7c5c0cf1f46e632c44055702e305dd603100ece8a4f9f9"
++    settings = InfoGainSettings()
++    assert settings.tau_seconds == pytest.approx(6.0 / math.log(2.0))
++    assert settings.concentration_threshold == THRESHOLD
++    assert settings.weight_type == "level_set" and settings.lookahead_depth == 1 and settings.lookahead_k == 5
++
++    candidate = info_gain_config(original, settings=settings)
++    assert candidate.policy == "full_fov_info_gain_v1_candidate"
++    assert isinstance(SensingController.from_session(candidate.session), InfoGainScanner)
++    assert candidate.digest != original.digest
++    assert candidate.session.model == original.session.model
++    assert candidate.session.settings == original.session.settings
++    assert candidate.session.instrument.digest == original.session.instrument.digest
++    assert candidate.session.half_life_seconds == original.session.half_life_seconds
++    assert decode_config(json.loads(json.dumps(candidate.to_dict()))).digest == candidate.digest
++    for changed in (replace(settings, tau_seconds=12.0), replace(settings, concentration_threshold=0.2),
++                    replace(settings, weight_type="signal_relevant"), replace(settings, lookahead_depth=2),
++                    replace(settings, lookahead_k=6)):
++        assert info_gain_config(original, settings=changed).digest != candidate.digest
++    assert info_gain_config(original, settings=settings, reserve_seconds=6.0).digest != candidate.digest
++    assert decode_config(json.loads(source.read_text(encoding="utf-8"))).digest == original.digest
++
++
++def test_p5_ou_does_not_change_shared_reconstruction_for_fixed_evidence():
++    baseline = small_config()
++    controllers = (
++        baseline.make_controller(),
++        info_gain_config(baseline, settings=InfoGainSettings(tau_seconds=0.5)).make_controller(),
++    )
++    forecasts = []
++    for controller in controllers:
++        settings = controller.session.settings
++        startup = plan(controller)
++        execution = execute(controller, startup, 0.4,
++                            delay=settings.delivery_delay_seconds, overrun=settings.completion_overrun_seconds)
++        forecasts.append(controller.predictive_moments(execution.receipt.received_at_seconds + 0.5, (4, 4)))
++    for p3_field, p5_field in zip(*forecasts, strict=True):
++        np.testing.assert_array_equal(p5_field, p3_field)
++
++
++def test_p5_native_execution_replays_and_preserves_shared_startup():
++    baseline = small_config()
++    candidate = info_gain_config(baseline, settings=InfoGainSettings(lookahead_depth=2))
++    truth = TruthQuadrature(baseline.build_source(), 0.0, baseline.duration_seconds,
++                            baseline.model.grid_shape, baseline.evaluation_shape,
++                            baseline.evaluation_step_seconds)
++    reference = run_full_fov(baseline, truth=truth)
++    record = run_full_fov(candidate, truth=truth)
++    assert math.isfinite(record["J_over_T"]) and record["J_over_T"] >= 0.0
++    first, control = record["scans"][0], reference["scans"][0]
++    assert first["plan"]["mode"] == "FULL" and first["startup_complete"]
++    assert first["plan"]["samples"] == control["plan"]["samples"]
++    assert first["plan"]["segments"] == control["plan"]["segments"]
++    assert first["receipt"] == control["receipt"] and first["readings"] == control["readings"]
++    assert all(scan["receipt"]["received_at_seconds"] <= candidate.duration_seconds for scan in record["scans"])
++    verify_replay(record, truth=truth)

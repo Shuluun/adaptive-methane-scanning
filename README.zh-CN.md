@@ -78,6 +78,8 @@ OU 模型预测 Whittle 在 MIRICO 原档周期会有收益，回放中其均方
 
 PlumeScanner 的源码、测试、配置和研究文档副本在 [`PlumeScanner/`](PlumeScanner/)，对应我在实验室仓库 `shulun/adaptive-vs-fixed` 分支上的[提交 `9c1ce8c`](https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/tree/9c1ce8cfc361896df458514151653d94ecb4393f/PlumeScanner)。生成的运行结果留在本地；一份未发送的第三方邮件草稿没有收录。运行测试见 [`PlumeScanner/README.md`](PlumeScanner/README.md)。
 
+两个未合并的 PlumeScanner 分支（C2 扫描顺序与 C3 两阶段感知；P5 信息增益）新增或改动的文件在 [`PlumeScanner-branches/`](PlumeScanner-branches/)。STFC 档案回放和 MIRICO 封存检验的分析代码在 [`analysis/`](analysis/)，那里列出数据 DOI 和校验和，原始档案不复制。
+
 | 工作 | 公开提交 | 可核验的证据 |
 | --- | --- | --- |
 | 数值审计 | [`bba1653`][audit-commit] | [无效损失、配对和快照检查][audit-report] |

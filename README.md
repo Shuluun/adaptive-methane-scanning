@@ -78,6 +78,8 @@ A separate public infrared recording helped verify the observation extraction pi
 
 A copy of the PlumeScanner source, tests, configurations and study documents is in [`PlumeScanner/`](PlumeScanner/). It is a snapshot of [lab commit `9c1ce8c`](https://github.com/BerkeleyExpertSystemTechnologiesLab/Squishy-Methane-Analysis/tree/9c1ce8cfc361896df458514151653d94ecb4393f/PlumeScanner) on my `shulun/adaptive-vs-fixed` branch. Generated runs stay local; one unsent third-party email draft was left out. To run the tests, see [`PlumeScanner/README.md`](PlumeScanner/README.md).
 
+The files from my two unmerged PlumeScanner branches (C2 scan order and C3 two-stage sensing; P5 information gain) are in [`PlumeScanner-branches/`](PlumeScanner-branches/). The analysis code for the STFC archive replays and the MIRICO sealed test is in [`analysis/`](analysis/). That folder lists the data DOIs and checksums; the raw archives are not copied.
+
 | Work | Public commit | Evidence |
 | --- | --- | --- |
 | Numerical audit | [`bba1653`][audit-commit] | [Invalid loss, pairing and snapshot checks][audit-report] |
